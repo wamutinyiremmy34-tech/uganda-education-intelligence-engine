@@ -1,0 +1,14 @@
+{
+  "version_id": "UG-UNEB-PLE-2023",
+  "curriculum_code": "UG-PRI-2018",
+  "authority": "uneb",
+  "version": "1.0.0",
+  "status": "active",
+  "effective_from": "2023-01-01",
+  "effective_until": null,
+  "supersedes_version_id": null,
+  "notes": "UNEB Primary Leaving Examination assessment objectives and item-format specification aligned to the r2 (2021) NCDC primary curriculum.",
+  "metadata": {
+    "examination": "Primary Leaving Examination (PLE)"
+  }
+}

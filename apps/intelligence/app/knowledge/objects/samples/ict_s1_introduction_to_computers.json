@@ -1,0 +1,179 @@
+{
+  "metadata": {
+    "id": "cko-ict-s1-001",
+    "version": "1.0.0",
+    "schema_version": "1.0.0",
+    "created_at": "2024-03-20T09:30:00+00:00",
+    "updated_at": "2024-03-20T09:30:00+00:00",
+    "created_by": "ncdc-ict-team",
+    "source": "Uganda Lower Secondary ICT Curriculum, Senior One",
+    "source_page": "Unit 1, Pages 1-22",
+    "curriculum_code": "S1-ICT-001",
+    "tags": ["ict", "computers", "hardware", "software", "secondary", "s1", "digital literacy"],
+    "language": "en",
+    "is_verified": true,
+    "extra": {}
+  },
+  "status": "published",
+  "curriculum": {
+    "code": "UG-LOWSEC-2020",
+    "name": "Uganda Lower Secondary Curriculum",
+    "authority": "Uganda National Curriculum Development Centre (NCDC)",
+    "year": 2020,
+    "country": "Uganda",
+    "description": "The 2020 revised lower secondary curriculum for S1-S4, structured around competency-based learning across all subjects."
+  },
+  "subject": {
+    "code": "ICT-S1",
+    "name": "Information and Communications Technology — Senior One",
+    "subject_area": "ict",
+    "education_level": {
+      "level": "lower_secondary",
+      "grade_or_year": "S1",
+      "age_range": "14-15",
+      "term": "Term 1"
+    },
+    "description": "Senior One ICT establishes foundational digital literacy: computer hardware, software, operating systems, internet safety, and introductory word processing skills required in the modern Ugandan economy.",
+    "topics": [
+      {
+        "code": "T-001",
+        "name": "Introduction to Computers",
+        "description": "Components of a computer system, hardware vs software, and the role of computers in Ugandan society.",
+        "difficulty": "understand",
+        "estimated_hours": 6.0,
+        "learning_outcomes": [
+          {
+            "code": "LO-001",
+            "statement": "Define a computer and identify its main hardware components.",
+            "bloom_level": "remember",
+            "competency_codes": ["ICT-S1-C1"]
+          },
+          {
+            "code": "LO-002",
+            "statement": "Distinguish between hardware and software and give examples of each.",
+            "bloom_level": "understand",
+            "competency_codes": ["ICT-S1-C1", "ICT-S1-C2"]
+          },
+          {
+            "code": "LO-003",
+            "statement": "Describe how computers are used in everyday Ugandan institutions such as hospitals, banks, and schools.",
+            "bloom_level": "apply",
+            "competency_codes": ["ICT-S1-C2"]
+          }
+        ],
+        "prerequisite_topic_codes": []
+      }
+    ]
+  },
+  "topic": {
+    "code": "T-001",
+    "name": "Introduction to Computers",
+    "description": "Components of a computer system, hardware vs software, and the role of computers in Ugandan society.",
+    "difficulty": "understand",
+    "estimated_hours": 6.0,
+    "learning_outcomes": [
+      {
+        "code": "LO-001",
+        "statement": "Define a computer and identify its main hardware components.",
+        "bloom_level": "remember",
+        "competency_codes": ["ICT-S1-C1"]
+      },
+      {
+        "code": "LO-002",
+        "statement": "Distinguish between hardware and software and give examples of each.",
+        "bloom_level": "understand",
+        "competency_codes": ["ICT-S1-C1", "ICT-S1-C2"]
+      },
+      {
+        "code": "LO-003",
+        "statement": "Describe how computers are used in everyday Ugandan institutions such as hospitals, banks, and schools.",
+        "bloom_level": "apply",
+        "competency_codes": ["ICT-S1-C2"]
+      }
+    ],
+    "prerequisite_topic_codes": []
+  },
+  "competencies": [
+    {
+      "code": "ICT-S1-C1",
+      "description": "Identify and describe the components and types of computer systems.",
+      "competency_type": "knowledge",
+      "bloom_level": "understand"
+    },
+    {
+      "code": "ICT-S1-C2",
+      "description": "Relate computer technology to real-world applications in Ugandan society.",
+      "competency_type": "skill",
+      "bloom_level": "apply"
+    }
+  ],
+  "knowledge_content": [
+    {
+      "content_type": "definition",
+      "title": "What is a Computer?",
+      "body": "A **computer** is an electronic device that:\n1. **Accepts data** (input)\n2. **Processes** it according to instructions (programs)\n3. **Stores** the results\n4. **Outputs** useful information\n\nThis sequence is called the **IPO cycle**: Input → Process → Output.\n\n**Hardware** refers to the physical, tangible parts of a computer — the parts you can touch:\n- **Input devices**: keyboard, mouse, scanner, microphone\n- **Processing unit**: Central Processing Unit (CPU) — the 'brain' of the computer\n- **Storage devices**: hard disk (HDD/SSD), USB flash drive, memory card\n- **Output devices**: monitor, printer, speakers\n- **Memory (RAM)**: temporary working memory used while the computer is on\n\n**Software** refers to the programs and instructions that tell hardware what to do — you cannot touch software:\n- **System software**: Operating systems (Windows, Ubuntu, Android)\n- **Application software**: Word processors (MS Word), browsers (Chrome), games",
+      "worked_examples": [],
+      "key_terms": ["computer", "hardware", "software", "CPU", "RAM", "input", "output", "processing", "IPO cycle"],
+      "prerequisite_knowledge": ["Basic familiarity with electronic devices"],
+      "media_references": ["diagram://computer-components.png"]
+    },
+    {
+      "content_type": "example",
+      "title": "Computers in Ugandan Society",
+      "body": "Computers are used across many sectors of Ugandan society:\n\n| Sector | Example use |\n|---|---|\n| **Health** | Mulago Hospital uses computers to store patient records and book appointments. |\n| **Banking** | Stanbic Bank and Centenary Bank use computers for transactions and mobile money. |\n| **Education** | Schools use computers for typing, research, and e-learning platforms. |\n| **Government** | The Uganda Revenue Authority (URA) uses computers for tax filing (e-tax). |\n| **Agriculture** | Farmers use mobile apps linked to computers for weather forecasts and market prices. |\n\nUnderstanding computers is therefore a **life skill** in 21st-century Uganda, not just a school subject.",
+      "worked_examples": [],
+      "key_terms": ["digital literacy", "e-learning", "mobile money", "e-tax"],
+      "prerequisite_knowledge": [],
+      "media_references": []
+    }
+  ],
+  "assessment_items": [
+    {
+      "code": "Q-001",
+      "question": "Which of the following is an example of SOFTWARE?",
+      "item_type": "multiple_choice",
+      "difficulty": "understand",
+      "options": [
+        "Monitor",
+        "Keyboard",
+        "Microsoft Word",
+        "Hard disk drive"
+      ],
+      "correct_answer": "Microsoft Word",
+      "explanation": "Software consists of programs and instructions you cannot physically touch. Microsoft Word is an application software program. The monitor, keyboard, and hard disk drive are all physical hardware components.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-002"],
+      "hints": ["Can you touch it? If yes, it is hardware. If no, it is software."]
+    },
+    {
+      "code": "Q-002",
+      "question": "The CPU is described as the 'brain' of the computer because it carries out the PROCESSING step of the IPO cycle.",
+      "item_type": "true_false",
+      "difficulty": "understand",
+      "options": ["True", "False"],
+      "correct_answer": "True",
+      "explanation": "The Central Processing Unit (CPU) executes all instructions and calculations. In the IPO cycle (Input → Process → Output), the CPU performs the 'Process' step, making it the computational centre — hence the 'brain' analogy.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": []
+    },
+    {
+      "code": "Q-003",
+      "question": "A student at a Kampala secondary school wants to write and print an assignment. Name ONE input device, ONE processing component, and ONE output device they would use, and explain the role of each.",
+      "item_type": "short_answer",
+      "difficulty": "apply",
+      "options": [],
+      "correct_answer": "Input device: Keyboard (used to type the assignment text into the computer). Processing component: CPU (processes the keystrokes and formatting instructions from the word processor). Output device: Printer (produces the physical printed copy of the assignment).",
+      "explanation": "This question tests the IPO cycle in a realistic context. The keyboard feeds data in, the CPU processes it according to the word processor's instructions, and the printer converts the digital document into a physical output.",
+      "marks": 3,
+      "learning_outcome_codes": ["LO-001", "LO-002", "LO-003"],
+      "hints": [
+        "Think about each step: what device puts data IN?",
+        "What does the 'brain' of the computer do?",
+        "What device produces the final result the student can hold?"
+      ]
+    }
+  ],
+  "overall_difficulty": "understand",
+  "related_cko_ids": ["cko-ict-s1-002", "cko-ict-s1-003"]
+}

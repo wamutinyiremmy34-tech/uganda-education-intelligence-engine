@@ -1,159 +1,178 @@
-# Turborepo starter
+# Uganda Education Intelligence Engine (UEIE)
 
-This Turborepo starter is maintained by the Turborepo core team.
+A production-grade AI platform that delivers personalised, curriculum-aligned tutoring and assessment for Ugandan learners.
 
-## Using this example
+---
 
-Run the following command:
+## Repository Structure
 
-```sh
-npx create-turbo@latest
+```
+uganda-education-intelligence-engine/
+│
+├── apps/
+│   ├── web/                          # Next.js student-facing web application
+│   │   └── app/
+│   │       ├── (marketing)/          # Public landing page (route group)
+│   │       ├── (auth)/               # Login / register / forgot-password (mocked)
+│   │       ├── dashboard/            # Learner dashboard
+│   │       ├── tutor/                # AI tutor chat interface
+│   │       ├── cbt/                  # Computer-based test: generate, take, auto-mark
+│   │       ├── knowledge/            # Knowledge repository search
+│   │       ├── admin/                # Curriculum document upload & processing status
+│   │       └── settings/             # Account & preferences
+│   │
+│   └── intelligence/                 # FastAPI AI/ML service (Python)
+│       ├── app/
+│       │   ├── api/                  # HTTP route handlers, DI dependency providers
+│       │   ├── ai/
+│       │   │   ├── orchestrator/     # Multi-step AI workflow coordination
+│       │   │   ├── skills/           # Tutor + CBT skills (BaseSkill implementations)
+│       │   │   └── prompts/          # Prompt templates
+│       │   ├── pipeline/             # Extraction/cleaning/detection stage primitives (PDF/DOCX/TXT/Markdown)
+│       │   ├── acquisition/          # Knowledge Acquisition Platform — upload, dedupe, jobs, batch, statistics
+│       │   ├── knowledge/            # Canonical Knowledge Object model, generator, repository
+│       │   ├── quality/              # Quality scoring, gating, human review
+│       │   ├── retrieval/            # Embeddings (SentenceTransformers) + ChromaDB + retrieval
+│       │   ├── engine/               # LLM provider abstraction (Gemma Cloud, etc.)
+│       │   ├── config/               # Settings (environment variables)
+│       │   ├── core/                 # Error handling, cross-cutting concerns
+│       │   └── utils/                # Utility helpers (logging, ...)
+│       ├── scripts/                  # Operator CLI scripts, e.g. ingest_folder.py
+│       └── tests/                    # Intelligence service tests
+│
+├── packages/
+│   ├── ui/                           # Shared React component library
+│   ├── eslint-config/                # Shared ESLint configurations
+│   ├── typescript-config/            # Shared TypeScript configurations
+│   └── shared/                       # Cross-package TypeScript types & utilities
+│
+├── datasets/
+│   ├── raw/                          # Source documents (PDFs, scans, etc.)
+│   ├── extracted/                    # Text extracted from raw sources
+│   ├── cleaned/                      # Normalised, deduplicated text
+│   ├── structured/                   # JSON/JSONL knowledge objects
+│   ├── embeddings/                   # Precomputed vector embeddings
+│   └── chroma/                       # ChromaDB persistent store
+│
+├── docs/
+│   ├── architecture/                 # Architecture diagrams and overviews
+│   ├── adr/                          # Architecture Decision Records
+│   │   ├── 001-monorepo.md
+│   │   ├── 002-nextjs.md
+│   │   ├── 003-fastapi.md
+│   │   ├── 004-rag.md
+│   │   ├── 005-gemma-cloud.md
+│   │   ├── 006-knowledge-objects.md
+│   │   └── 007-ai-orchestrator.md
+│   ├── api/                          # API reference documentation
+│   └── prompts/                      # Prompt engineering notes
+│
+├── scripts/                          # Developer and CI utility scripts
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                    # Test, lint, type-check, and build verification
+│
+├── turbo.json                        # Turborepo task pipeline configuration
+├── pnpm-workspace.yaml               # pnpm workspace definition
+├── .env.example                      # Root-level / orchestration environment reference
+└── package.json                      # Root package manifest
 ```
 
-## What's inside?
+---
 
-This Turborepo includes the following packages/apps:
+## Tech Stack
 
-### Apps and Packages
+| Layer | Technology |
+|---|---|
+| Web application | Next.js 16, React 19, TypeScript |
+| Intelligence service | FastAPI, Python |
+| Monorepo tooling | Turborepo, pnpm workspaces |
+| Vector store | ChromaDB |
+| Shared UI | `@repo/ui` React component library |
+| Testing / quality | pytest, ruff, mypy (Python) · ESLint, tsc (TypeScript) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+---
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+## Getting Started
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Install all workspace dependencies:
 
 ```sh
-cd my-turborepo
-turbo build
+pnpm install
 ```
 
-Without global `turbo`, use your package manager:
+Copy environment templates and fill in real values (never commit `.env`):
 
 ```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
+cp .env.example .env
+cp apps/intelligence/.env.example apps/intelligence/.env
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Start all apps in development mode:
 
 ```sh
-turbo build --filter=docs
+pnpm dev
 ```
 
-Without global `turbo`:
+Start a specific app:
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+pnpm dev --filter=web
 ```
 
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+To run the full stack locally, start both apps in separate terminals — the
+web app expects the intelligence service on `http://localhost:8000` by
+default (override via `NEXT_PUBLIC_API_BASE_URL` in `apps/web/.env.local`,
+see [`apps/web/README.md`](./apps/web/README.md)):
 
 ```sh
-cd my-turborepo
-turbo dev
+# terminal 1
+cd apps/intelligence && uvicorn app.main:app --reload
+
+# terminal 2
+pnpm dev --filter=web
 ```
 
-Without global `turbo`, use your package manager:
+Build all apps and packages:
 
 ```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+pnpm build
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+Every push and pull request runs the same checks locally available via
+`pnpm lint`, `pnpm check-types`, and the intelligence service's `pytest` /
+`ruff` / `mypy` — see [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+---
+
+## Knowledge Acquisition Pipeline
+
+Curriculum documents (PDF/DOCX/TXT/Markdown) become searchable knowledge
+through `apps/intelligence/app/acquisition` — upload → validate →
+extract → clean → detect curriculum metadata → generate Canonical
+Knowledge Objects → duplicate-check → quality-score → store → embed →
+index into ChromaDB. See
+[`apps/intelligence/app/acquisition/README.md`](./apps/intelligence/app/acquisition/README.md)
+for the full design.
+
+Ingest a folder of documents from the command line and get a processing
+report:
 
 ```sh
-turbo dev --filter=web
+cd apps/intelligence
+python scripts/ingest_folder.py /path/to/curriculum/docs
 ```
 
-Without global `turbo`:
+Or over HTTP, via `POST /api/v1/knowledge/upload` then
+`POST /api/v1/knowledge/process` (see
+[`apps/intelligence/app/api/v1/README.md`](./apps/intelligence/app/api/v1/README.md)
+for the full route table) — both power the Admin page's document upload
+UI in `apps/web`.
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+---
 
-### Remote Caching
+## Architecture Decision Records
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Key design decisions are documented in [`docs/adr/`](./docs/adr/). Start with `001-monorepo.md` for an overview of the repository structure rationale.

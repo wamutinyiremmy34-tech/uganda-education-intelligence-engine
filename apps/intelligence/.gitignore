@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments (uv / venv)
+.venv/
+venv/
+env/
+.env
+
+# uv
+# NOTE: uv.lock is intentionally NOT ignored — it is committed for
+# reproducible installs (mirrors pnpm-lock.yaml on the JS side).
+
+# Distribution / build
+dist/
+build/
+*.egg-info/
+*.egg
+.eggs/
+
+# Test & coverage
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Type checkers
+.mypy_cache/
+.dmypy.json
+
+# Ruff
+.ruff_cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Datasets & model artefacts (managed separately)
+datasets/
+*.bin
+*.pt
+*.safetensors
+*.gguf
+
+# Runtime data — ChromaDB persistence, filesystem Knowledge Repository,
+# and uploaded documents (see app/config/settings.py's *_DIRECTORY defaults)
+data/
+chroma_db/

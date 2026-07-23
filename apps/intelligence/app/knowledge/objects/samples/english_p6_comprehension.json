@@ -1,0 +1,183 @@
+{
+  "metadata": {
+    "id": "cko-eng-p6-001",
+    "version": "1.0.0",
+    "schema_version": "1.0.0",
+    "created_at": "2024-02-01T09:00:00+00:00",
+    "updated_at": "2024-02-01T09:00:00+00:00",
+    "created_by": "ncdc-english-team",
+    "source": "Uganda Primary English Curriculum, Grade 6",
+    "source_page": "Unit 4, Pages 67-82",
+    "curriculum_code": "P6-ENG-004",
+    "tags": ["english", "comprehension", "reading", "primary", "p6", "literacy"],
+    "language": "en",
+    "is_verified": true,
+    "extra": {}
+  },
+  "status": "published",
+  "curriculum": {
+    "code": "UG-PRI-2018",
+    "name": "Uganda Primary School Curriculum",
+    "authority": "Uganda National Curriculum Development Centre (NCDC)",
+    "year": 2018,
+    "country": "Uganda",
+    "description": "The revised Uganda primary curriculum emphasising literacy, numeracy and life skills across P1-P7."
+  },
+  "subject": {
+    "code": "ENG-P6",
+    "name": "English Language — Primary Six",
+    "subject_area": "english",
+    "education_level": {
+      "level": "primary",
+      "grade_or_year": "P6",
+      "age_range": "12-13",
+      "term": "Term 1"
+    },
+    "description": "Primary Six English develops reading comprehension, grammar, vocabulary, writing, and oral communication skills in preparation for P7 and the Primary Leaving Examinations.",
+    "topics": [
+      {
+        "code": "T-004",
+        "name": "Reading Comprehension",
+        "description": "Strategies for understanding, analysing, and responding to written texts of varying complexity.",
+        "difficulty": "analyse",
+        "estimated_hours": 12.0,
+        "learning_outcomes": [
+          {
+            "code": "LO-001",
+            "statement": "Identify the main idea and supporting details in a written passage.",
+            "bloom_level": "understand",
+            "competency_codes": ["ENG-P6-C1"]
+          },
+          {
+            "code": "LO-002",
+            "statement": "Answer literal and inferential questions about a given passage.",
+            "bloom_level": "analyse",
+            "competency_codes": ["ENG-P6-C1", "ENG-P6-C2"]
+          },
+          {
+            "code": "LO-003",
+            "statement": "Determine the meaning of unfamiliar words from context.",
+            "bloom_level": "apply",
+            "competency_codes": ["ENG-P6-C2"]
+          }
+        ],
+        "prerequisite_topic_codes": ["T-001", "T-002"]
+      }
+    ]
+  },
+  "topic": {
+    "code": "T-004",
+    "name": "Reading Comprehension",
+    "description": "Strategies for understanding, analysing, and responding to written texts of varying complexity.",
+    "difficulty": "analyse",
+    "estimated_hours": 12.0,
+    "learning_outcomes": [
+      {
+        "code": "LO-001",
+        "statement": "Identify the main idea and supporting details in a written passage.",
+        "bloom_level": "understand",
+        "competency_codes": ["ENG-P6-C1"]
+      },
+      {
+        "code": "LO-002",
+        "statement": "Answer literal and inferential questions about a given passage.",
+        "bloom_level": "analyse",
+        "competency_codes": ["ENG-P6-C1", "ENG-P6-C2"]
+      },
+      {
+        "code": "LO-003",
+        "statement": "Determine the meaning of unfamiliar words from context.",
+        "bloom_level": "apply",
+        "competency_codes": ["ENG-P6-C2"]
+      }
+    ],
+    "prerequisite_topic_codes": ["T-001", "T-002"]
+  },
+  "competencies": [
+    {
+      "code": "ENG-P6-C1",
+      "description": "Read and understand written English texts with increasing complexity.",
+      "competency_type": "skill",
+      "bloom_level": "understand"
+    },
+    {
+      "code": "ENG-P6-C2",
+      "description": "Critically analyse and respond to information in written texts.",
+      "competency_type": "skill",
+      "bloom_level": "analyse"
+    }
+  ],
+  "knowledge_content": [
+    {
+      "content_type": "concept",
+      "title": "What is Reading Comprehension?",
+      "body": "**Reading comprehension** is the ability to read a text, understand its meaning, and interpret what the author is communicating.\n\nThere are three levels of comprehension:\n\n1. **Literal** — understanding what is directly stated in the text.\n   *Example: \"The girl walked to the market.\" → Where did the girl go?*\n\n2. **Inferential** — reading between the lines to understand what is implied.\n   *Example: \"She clutched her empty stomach.\" → We infer she is hungry.*\n\n3. **Critical** — evaluating the author's message, bias, or purpose.\n   *Example: Is this advertisement giving us facts or opinions?*\n\n**Key strategies:**\n- Read the passage at least twice before answering questions.\n- Underline the main idea in each paragraph.\n- Look for signal words: *however, therefore, because, although*.\n- When a word is unfamiliar, read the surrounding sentences for clues.",
+      "worked_examples": [],
+      "key_terms": ["comprehension", "main idea", "supporting detail", "inference", "context clue", "literal", "inferential"],
+      "prerequisite_knowledge": ["Ability to read English sentences fluently", "Basic sentence structure"],
+      "media_references": []
+    },
+    {
+      "content_type": "worked_example",
+      "title": "Finding the Main Idea",
+      "body": "The main idea is the most important thought in a passage. It is what the whole paragraph is about. Supporting details give more information about the main idea.",
+      "worked_examples": [
+        "**Passage:**\n> Uganda has many beautiful national parks. Bwindi Impenetrable Forest is home to mountain gorillas. Queen Elizabeth National Park has lions, elephants, and hippos. Murchison Falls is famous for its powerful waterfall and large Nile crocodiles. Visitors come from all over the world to see these animals.\n\n**Question:** What is the main idea of this passage?\n\n**Step 1:** Read the whole passage.\n**Step 2:** Ask yourself: *What is every sentence talking about?*\n**Step 3:** All sentences describe Uganda's national parks and their wildlife.\n**Answer:** The main idea is that **Uganda has many national parks with diverse wildlife** that attract tourists.",
+        "**Question:** What is a supporting detail?\n\n**Step 1:** A supporting detail gives more information about the main idea.\n**Step 2:** In the passage above, 'Bwindi Impenetrable Forest is home to mountain gorillas' is a supporting detail — it gives one specific example of Uganda's wildlife.\n**Answer:** Supporting details are the specific facts and examples that explain or prove the main idea."
+      ],
+      "key_terms": ["main idea", "supporting detail", "paragraph"],
+      "prerequisite_knowledge": ["Reading a passage carefully"],
+      "media_references": []
+    }
+  ],
+  "assessment_items": [
+    {
+      "code": "Q-001",
+      "question": "Read the passage and answer: What is the main idea?\n\n> Every morning, farmers in Kabale wake up early to tend their terraced gardens. They grow Irish potatoes, sorghum, and vegetables on the steep hillsides. The cool highland climate is perfect for these crops. Without these farmers, many families in the region would go hungry.",
+      "item_type": "multiple_choice",
+      "difficulty": "understand",
+      "options": [
+        "Kabale has steep hillsides.",
+        "Farmers in Kabale work hard to grow food for their families.",
+        "Irish potatoes grow in cool climates.",
+        "Families in Kabale wake up early."
+      ],
+      "correct_answer": "Farmers in Kabale work hard to grow food for their families.",
+      "explanation": "The main idea is what all sentences point to. Every sentence supports the idea that Kabale farmers work hard to feed their community. The other options are supporting details, not the central message.",
+      "marks": 2,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": ["Ask yourself: what is every sentence in this passage really about?"]
+    },
+    {
+      "code": "Q-002",
+      "question": "The word 'terraced' in the passage most likely means:",
+      "item_type": "multiple_choice",
+      "difficulty": "apply",
+      "options": [
+        "Flat land near a river",
+        "Step-like levels cut into a hillside for farming",
+        "Very fertile black soil",
+        "A type of crop grown in Uganda"
+      ],
+      "correct_answer": "Step-like levels cut into a hillside for farming",
+      "explanation": "The context tells us the gardens are on 'steep hillsides', which is the clue. 'Terraced' describes the technique of cutting flat steps into a slope to make farming possible — a common practice in Kabale District.",
+      "marks": 2,
+      "learning_outcome_codes": ["LO-003"],
+      "hints": ["Look at the words around 'terraced': steep hillsides, gardens. What would you need to do to farm on a slope?"]
+    },
+    {
+      "code": "Q-003",
+      "question": "From the passage, we can infer that without terracing, farming on steep hillsides would be very difficult.",
+      "item_type": "true_false",
+      "difficulty": "analyse",
+      "options": ["True", "False"],
+      "correct_answer": "True",
+      "explanation": "The passage states that farmers grow crops 'on the steep hillsides' using terraced gardens. The word 'terraced' implies the land was modified to enable farming. Without this modification, the steep slopes would make planting and harvesting extremely difficult.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-002"],
+      "hints": []
+    }
+  ],
+  "overall_difficulty": "analyse",
+  "related_cko_ids": ["cko-eng-p6-002", "cko-eng-p6-003"]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UEIE FastAPI intelligence service (Python) — placeholder",
+  "scripts": {
+    "dev": "echo 'intelligence: start FastAPI with: uvicorn app.main:app --reload'",
+    "build": "echo 'intelligence: no build step'",
+    "lint": "echo 'intelligence: no lint step'",
+    "check-types": "echo 'intelligence: no type-check step'"
+  }
+}

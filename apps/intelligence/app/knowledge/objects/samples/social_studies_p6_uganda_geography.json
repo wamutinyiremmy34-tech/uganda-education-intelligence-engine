@@ -1,0 +1,173 @@
+{
+  "metadata": {
+    "id": "cko-sst-p6-001",
+    "version": "1.0.0",
+    "schema_version": "1.0.0",
+    "created_at": "2024-03-05T11:00:00+00:00",
+    "updated_at": "2024-03-05T11:00:00+00:00",
+    "created_by": "ncdc-sst-team",
+    "source": "Uganda Primary Social Studies Curriculum, Grade 6",
+    "source_page": "Unit 1, Pages 1-20",
+    "curriculum_code": "P6-SST-001",
+    "tags": ["social studies", "geography", "uganda", "regions", "primary", "p6", "map skills"],
+    "language": "en",
+    "is_verified": true,
+    "extra": {}
+  },
+  "status": "published",
+  "curriculum": {
+    "code": "UG-PRI-2018",
+    "name": "Uganda Primary School Curriculum",
+    "authority": "Uganda National Curriculum Development Centre (NCDC)",
+    "year": 2018,
+    "country": "Uganda",
+    "description": "The revised Uganda primary curriculum emphasising literacy, numeracy and life skills across P1-P7."
+  },
+  "subject": {
+    "code": "SST-P6",
+    "name": "Social Studies — Primary Six",
+    "subject_area": "social_studies",
+    "education_level": {
+      "level": "primary",
+      "grade_or_year": "P6",
+      "age_range": "12-13",
+      "term": "Term 1"
+    },
+    "description": "Primary Six Social Studies covers Uganda's physical geography, administrative regions, historical heritage, civic responsibilities, and Uganda's place in East Africa and the wider world.",
+    "topics": [
+      {
+        "code": "T-001",
+        "name": "Physical and Administrative Geography of Uganda",
+        "description": "Uganda's location, physical features, regions, and administrative divisions.",
+        "difficulty": "understand",
+        "estimated_hours": 8.0,
+        "learning_outcomes": [
+          {
+            "code": "LO-001",
+            "statement": "Locate Uganda on a map of Africa and identify its neighbouring countries.",
+            "bloom_level": "remember",
+            "competency_codes": ["SST-P6-C1"]
+          },
+          {
+            "code": "LO-002",
+            "statement": "Describe the four administrative regions of Uganda and name their regional capitals.",
+            "bloom_level": "understand",
+            "competency_codes": ["SST-P6-C1", "SST-P6-C2"]
+          },
+          {
+            "code": "LO-003",
+            "statement": "Explain how Uganda's physical features influence the livelihoods of its people.",
+            "bloom_level": "apply",
+            "competency_codes": ["SST-P6-C2"]
+          }
+        ],
+        "prerequisite_topic_codes": []
+      }
+    ]
+  },
+  "topic": {
+    "code": "T-001",
+    "name": "Physical and Administrative Geography of Uganda",
+    "description": "Uganda's location, physical features, regions, and administrative divisions.",
+    "difficulty": "understand",
+    "estimated_hours": 8.0,
+    "learning_outcomes": [
+      {
+        "code": "LO-001",
+        "statement": "Locate Uganda on a map of Africa and identify its neighbouring countries.",
+        "bloom_level": "remember",
+        "competency_codes": ["SST-P6-C1"]
+      },
+      {
+        "code": "LO-002",
+        "statement": "Describe the four administrative regions of Uganda and name their regional capitals.",
+        "bloom_level": "understand",
+        "competency_codes": ["SST-P6-C1", "SST-P6-C2"]
+      },
+      {
+        "code": "LO-003",
+        "statement": "Explain how Uganda's physical features influence the livelihoods of its people.",
+        "bloom_level": "apply",
+        "competency_codes": ["SST-P6-C2"]
+      }
+    ],
+    "prerequisite_topic_codes": []
+  },
+  "competencies": [
+    {
+      "code": "SST-P6-C1",
+      "description": "Identify and describe the physical and administrative features of Uganda.",
+      "competency_type": "knowledge",
+      "bloom_level": "understand"
+    },
+    {
+      "code": "SST-P6-C2",
+      "description": "Analyse how Uganda's geography shapes the lives and work of its citizens.",
+      "competency_type": "skill",
+      "bloom_level": "apply"
+    }
+  ],
+  "knowledge_content": [
+    {
+      "content_type": "fact",
+      "title": "Uganda's Location and Neighbours",
+      "body": "Uganda is a **landlocked country** in East-Central Africa, lying astride the equator.\n\n**Coordinates:** Approximately 1°N – 4°N latitude, 30°E – 35°E longitude.\n\n**Neighbouring countries:**\n| Direction | Country |\n|---|---|\n| North | South Sudan |\n| East | Kenya |\n| South | Tanzania |\n| South-West | Rwanda |\n| West | Democratic Republic of Congo (DRC) |\n\n**Key facts:**\n- Capital city: **Kampala**\n- Area: approximately **241,551 km²**\n- Uganda is often called the **'Pearl of Africa'** — a name attributed to Winston Churchill — due to its scenic beauty and favourable climate.\n- Lake Victoria, the world's largest tropical lake, forms part of Uganda's southern border.",
+      "worked_examples": [],
+      "key_terms": ["landlocked", "equator", "latitude", "longitude", "Pearl of Africa", "Lake Victoria"],
+      "prerequisite_knowledge": ["Reading a map", "Compass directions"],
+      "media_references": ["map://uganda-africa-location.png", "map://uganda-neighbours.png"]
+    },
+    {
+      "content_type": "concept",
+      "title": "Uganda's Four Administrative Regions",
+      "body": "For administrative purposes Uganda is divided into **four regions**. Each region is further divided into districts.\n\n| Region | Regional Capital | Notable Features |\n|---|---|---|\n| **Central** | Kampala | Economic hub, Lake Victoria shoreline |\n| **Eastern** | Mbale | Mount Elgon, River Nile source (Jinja) |\n| **Northern** | Gulu | Acholi cultural heartland, savannah plains |\n| **Western** | Mbarara | Rwenzori Mountains, cattle corridor, tea estates |\n\nAs of 2023, Uganda has **146 districts** grouped within these four regions.\n\n**Why regions matter:**\n- They guide the distribution of government services (hospitals, schools, roads).\n- They reflect cultural and linguistic diversity.\n- They structure electoral and administrative representation.",
+      "worked_examples": [],
+      "key_terms": ["administrative region", "district", "capital", "Central", "Eastern", "Northern", "Western"],
+      "prerequisite_knowledge": ["Basic map reading", "Uganda's location in Africa"],
+      "media_references": ["map://uganda-regions.png"]
+    }
+  ],
+  "assessment_items": [
+    {
+      "code": "Q-001",
+      "question": "Which country lies to the EAST of Uganda?",
+      "item_type": "multiple_choice",
+      "difficulty": "remember",
+      "options": ["Tanzania", "Kenya", "Rwanda", "South Sudan"],
+      "correct_answer": "Kenya",
+      "explanation": "Kenya borders Uganda to the east. Tanzania is to the south, Rwanda is to the south-west, and South Sudan is to the north.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": ["Use your compass: which country is on the right side of Uganda on the map?"]
+    },
+    {
+      "code": "Q-002",
+      "question": "What is the regional capital of Western Uganda?",
+      "item_type": "multiple_choice",
+      "difficulty": "remember",
+      "options": ["Gulu", "Mbale", "Mbarara", "Kampala"],
+      "correct_answer": "Mbarara",
+      "explanation": "Mbarara is the regional capital of Western Uganda. Gulu serves Northern Uganda, Mbale serves Eastern Uganda, and Kampala is the national capital in the Central region.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-002"],
+      "hints": ["Think about which city is famous for cattle farming and is near the Rwenzori Mountains."]
+    },
+    {
+      "code": "Q-003",
+      "question": "Uganda is described as landlocked. Explain what this means and state ONE challenge it creates for Uganda's trade.",
+      "item_type": "short_answer",
+      "difficulty": "apply",
+      "options": [],
+      "correct_answer": "Landlocked means Uganda has no direct coastline or access to the sea. A challenge for trade is that goods must travel through neighbouring countries (such as Kenya via the port of Mombasa) to reach international markets, increasing transport costs and time.",
+      "explanation": "Landlocked countries cannot use sea ports directly. Uganda depends on Kenya's port at Mombasa and Tanzania's port at Dar es Salaam for most imports and exports, making trade more expensive and logistically complex.",
+      "marks": 3,
+      "learning_outcome_codes": ["LO-003"],
+      "hints": [
+        "What does 'land' + 'locked' suggest about access to water?",
+        "How would goods from Uganda reach a ship?"
+      ]
+    }
+  ],
+  "overall_difficulty": "understand",
+  "related_cko_ids": ["cko-sst-p6-002", "cko-sst-p7-001"]
+}

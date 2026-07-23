@@ -1,0 +1,176 @@
+{
+  "metadata": {
+    "id": "cko-mth-p5-001",
+    "version": "1.0.0",
+    "schema_version": "1.0.0",
+    "created_at": "2024-01-15T08:00:00+00:00",
+    "updated_at": "2024-01-15T08:00:00+00:00",
+    "created_by": "ncdc-mathematics-team",
+    "source": "Uganda Primary Mathematics Curriculum, Grade 5",
+    "source_page": "Chapter 3, Pages 42-58",
+    "curriculum_code": "P5-MTH-003",
+    "tags": ["fractions", "mathematics", "primary", "p5", "numeracy"],
+    "language": "en",
+    "is_verified": true,
+    "extra": {}
+  },
+  "status": "published",
+  "curriculum": {
+    "code": "UG-PRI-2018",
+    "name": "Uganda Primary School Curriculum",
+    "authority": "Uganda National Curriculum Development Centre (NCDC)",
+    "year": 2018,
+    "country": "Uganda",
+    "description": "The revised Uganda primary curriculum emphasising literacy, numeracy and life skills across P1-P7."
+  },
+  "subject": {
+    "code": "MTH-P5",
+    "name": "Mathematics — Primary Five",
+    "subject_area": "mathematics",
+    "education_level": {
+      "level": "primary",
+      "grade_or_year": "P5",
+      "age_range": "11-12",
+      "term": "Term 2"
+    },
+    "description": "Primary Five Mathematics builds on whole-number operations to introduce fractions, decimals, geometry and measurement in real-life Ugandan contexts.",
+    "topics": [
+      {
+        "code": "T-003",
+        "name": "Fractions",
+        "description": "Understanding, comparing, and operating on proper and improper fractions.",
+        "difficulty": "apply",
+        "estimated_hours": 10.0,
+        "learning_outcomes": [
+          {
+            "code": "LO-001",
+            "statement": "Identify and name proper fractions, improper fractions, and mixed numbers.",
+            "bloom_level": "remember",
+            "competency_codes": ["MTH-P5-C1"]
+          },
+          {
+            "code": "LO-002",
+            "statement": "Add and subtract fractions with the same denominator.",
+            "bloom_level": "apply",
+            "competency_codes": ["MTH-P5-C1", "MTH-P5-C2"]
+          },
+          {
+            "code": "LO-003",
+            "statement": "Solve word problems involving fractions in everyday Ugandan contexts.",
+            "bloom_level": "apply",
+            "competency_codes": ["MTH-P5-C2"]
+          }
+        ],
+        "prerequisite_topic_codes": ["T-001", "T-002"]
+      }
+    ]
+  },
+  "topic": {
+    "code": "T-003",
+    "name": "Fractions",
+    "description": "Understanding, comparing, and operating on proper and improper fractions.",
+    "difficulty": "apply",
+    "estimated_hours": 10.0,
+    "learning_outcomes": [
+      {
+        "code": "LO-001",
+        "statement": "Identify and name proper fractions, improper fractions, and mixed numbers.",
+        "bloom_level": "remember",
+        "competency_codes": ["MTH-P5-C1"]
+      },
+      {
+        "code": "LO-002",
+        "statement": "Add and subtract fractions with the same denominator.",
+        "bloom_level": "apply",
+        "competency_codes": ["MTH-P5-C1", "MTH-P5-C2"]
+      },
+      {
+        "code": "LO-003",
+        "statement": "Solve word problems involving fractions in everyday Ugandan contexts.",
+        "bloom_level": "apply",
+        "competency_codes": ["MTH-P5-C2"]
+      }
+    ],
+    "prerequisite_topic_codes": ["T-001", "T-002"]
+  },
+  "competencies": [
+    {
+      "code": "MTH-P5-C1",
+      "description": "Demonstrate understanding of fractions as parts of a whole and as division.",
+      "competency_type": "knowledge",
+      "bloom_level": "understand"
+    },
+    {
+      "code": "MTH-P5-C2",
+      "description": "Apply fraction operations to solve real-life problems.",
+      "competency_type": "skill",
+      "bloom_level": "apply"
+    }
+  ],
+  "knowledge_content": [
+    {
+      "content_type": "concept",
+      "title": "What is a Fraction?",
+      "body": "A **fraction** represents a part of a whole. It is written as $\\frac{numerator}{denominator}$, where the **numerator** tells how many parts we have and the **denominator** tells how many equal parts the whole is divided into.\n\nExamples from everyday Ugandan life:\n- Cutting a chapati into 4 equal pieces and eating 1 piece gives you $\\frac{1}{4}$ of the chapati.\n- Sharing 3 mangoes equally among 4 children means each child gets $\\frac{3}{4}$ of a mango.\n\n**Types of fractions:**\n- **Proper fraction**: numerator < denominator, e.g. $\\frac{2}{5}$\n- **Improper fraction**: numerator ≥ denominator, e.g. $\\frac{7}{4}$\n- **Mixed number**: a whole number plus a proper fraction, e.g. $1\\frac{3}{4}$",
+      "worked_examples": [],
+      "key_terms": ["fraction", "numerator", "denominator", "proper fraction", "improper fraction", "mixed number"],
+      "prerequisite_knowledge": ["Whole number division", "Equal sharing"],
+      "media_references": []
+    },
+    {
+      "content_type": "worked_example",
+      "title": "Adding Fractions with the Same Denominator",
+      "body": "When two fractions share the same denominator we add only the numerators and keep the denominator unchanged.",
+      "worked_examples": [
+        "**Problem:** Akello ate $\\frac{2}{8}$ of a watermelon in the morning and $\\frac{3}{8}$ in the afternoon. How much did she eat altogether?\n\n**Step 1:** Check the denominators are the same: both are 8. ✓\n**Step 2:** Add the numerators: $2 + 3 = 5$\n**Step 3:** Keep the denominator: $\\frac{5}{8}$\n**Answer:** Akello ate $\\frac{5}{8}$ of the watermelon.",
+        "**Problem:** Simplify $\\frac{4}{6} + \\frac{1}{6}$\n\n**Step 1:** Denominators are equal (6). ✓\n**Step 2:** $4 + 1 = 5$\n**Answer:** $\\frac{5}{6}$"
+      ],
+      "key_terms": ["same denominator", "like fractions"],
+      "prerequisite_knowledge": ["Understanding numerator and denominator"],
+      "media_references": []
+    }
+  ],
+  "assessment_items": [
+    {
+      "code": "Q-001",
+      "question": "Which of the following is a proper fraction?",
+      "item_type": "multiple_choice",
+      "difficulty": "remember",
+      "options": ["$\\frac{7}{4}$", "$\\frac{3}{3}$", "$\\frac{2}{5}$", "$\\frac{9}{2}$"],
+      "correct_answer": "$\\frac{2}{5}$",
+      "explanation": "A proper fraction has a numerator smaller than its denominator. Only $\\frac{2}{5}$ satisfies this condition (2 < 5). The others are either improper fractions or equal to 1.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": ["Compare the top number (numerator) to the bottom number (denominator)."]
+    },
+    {
+      "code": "Q-002",
+      "question": "Okello had $\\frac{3}{7}$ of a sugar cane. His sister gave him another $\\frac{2}{7}$. What fraction does Okello have now?",
+      "item_type": "multiple_choice",
+      "difficulty": "apply",
+      "options": ["$\\frac{5}{14}$", "$\\frac{5}{7}$", "$\\frac{6}{7}$", "$\\frac{1}{7}$"],
+      "correct_answer": "$\\frac{5}{7}$",
+      "explanation": "The denominators are the same (7), so we add the numerators: 3 + 2 = 5. The answer is $\\frac{5}{7}$. The denominators do NOT get added together.",
+      "marks": 2,
+      "learning_outcome_codes": ["LO-002", "LO-003"],
+      "hints": [
+        "Check whether the denominators are the same.",
+        "Only add the numerators when the denominators are equal."
+      ]
+    },
+    {
+      "code": "Q-003",
+      "question": "$\\frac{7}{4}$ is an improper fraction.",
+      "item_type": "true_false",
+      "difficulty": "remember",
+      "options": ["True", "False"],
+      "correct_answer": "True",
+      "explanation": "An improper fraction has a numerator greater than or equal to its denominator. Here 7 > 4, so $\\frac{7}{4}$ is indeed improper.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": []
+    }
+  ],
+  "overall_difficulty": "apply",
+  "related_cko_ids": ["cko-mth-p5-002", "cko-mth-p5-004"]
+}

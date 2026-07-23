@@ -1,0 +1,12 @@
+{
+  "version_id": "UG-PRI-2018-r1",
+  "curriculum_code": "UG-PRI-2018",
+  "authority": "ncdc",
+  "version": "1.0.0",
+  "status": "superseded",
+  "effective_from": "2018-02-01",
+  "effective_until": "2020-12-31",
+  "supersedes_version_id": null,
+  "notes": "Initial rollout of the revised Uganda Primary School Curriculum (thematic curriculum, P1-P3; subject-based, P4-P7).",
+  "metadata": {}
+}

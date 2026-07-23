@@ -1,0 +1,173 @@
+{
+  "metadata": {
+    "id": "cko-sci-p5-001",
+    "version": "1.0.0",
+    "schema_version": "1.0.0",
+    "created_at": "2024-02-10T10:00:00+00:00",
+    "updated_at": "2024-02-10T10:00:00+00:00",
+    "created_by": "ncdc-science-team",
+    "source": "Uganda Primary Science Curriculum, Grade 5",
+    "source_page": "Unit 2, Chapter 1, Pages 18-30",
+    "curriculum_code": "P5-SCI-002",
+    "tags": ["science", "biology", "photosynthesis", "plants", "primary", "p5"],
+    "language": "en",
+    "is_verified": true,
+    "extra": {}
+  },
+  "status": "published",
+  "curriculum": {
+    "code": "UG-PRI-2018",
+    "name": "Uganda Primary School Curriculum",
+    "authority": "Uganda National Curriculum Development Centre (NCDC)",
+    "year": 2018,
+    "country": "Uganda",
+    "description": "The revised Uganda primary curriculum emphasising literacy, numeracy and life skills across P1-P7."
+  },
+  "subject": {
+    "code": "SCI-P5",
+    "name": "Science — Primary Five",
+    "subject_area": "science",
+    "education_level": {
+      "level": "primary",
+      "grade_or_year": "P5",
+      "age_range": "11-12",
+      "term": "Term 1"
+    },
+    "description": "Primary Five Science introduces learners to plant biology, animal classification, basic chemistry, and environmental science using familiar Ugandan flora and fauna as reference points.",
+    "topics": [
+      {
+        "code": "T-002",
+        "name": "Photosynthesis",
+        "description": "How green plants manufacture food using sunlight, water, and carbon dioxide.",
+        "difficulty": "understand",
+        "estimated_hours": 6.0,
+        "learning_outcomes": [
+          {
+            "code": "LO-001",
+            "statement": "State the raw materials and products of photosynthesis.",
+            "bloom_level": "remember",
+            "competency_codes": ["SCI-P5-C1"]
+          },
+          {
+            "code": "LO-002",
+            "statement": "Explain the role of sunlight, chlorophyll, water, and carbon dioxide in photosynthesis.",
+            "bloom_level": "understand",
+            "competency_codes": ["SCI-P5-C1", "SCI-P5-C2"]
+          },
+          {
+            "code": "LO-003",
+            "statement": "Relate photosynthesis to the importance of plants in food chains and human survival.",
+            "bloom_level": "apply",
+            "competency_codes": ["SCI-P5-C2"]
+          }
+        ],
+        "prerequisite_topic_codes": ["T-001"]
+      }
+    ]
+  },
+  "topic": {
+    "code": "T-002",
+    "name": "Photosynthesis",
+    "description": "How green plants manufacture food using sunlight, water, and carbon dioxide.",
+    "difficulty": "understand",
+    "estimated_hours": 6.0,
+    "learning_outcomes": [
+      {
+        "code": "LO-001",
+        "statement": "State the raw materials and products of photosynthesis.",
+        "bloom_level": "remember",
+        "competency_codes": ["SCI-P5-C1"]
+      },
+      {
+        "code": "LO-002",
+        "statement": "Explain the role of sunlight, chlorophyll, water, and carbon dioxide in photosynthesis.",
+        "bloom_level": "understand",
+        "competency_codes": ["SCI-P5-C1", "SCI-P5-C2"]
+      },
+      {
+        "code": "LO-003",
+        "statement": "Relate photosynthesis to the importance of plants in food chains and human survival.",
+        "bloom_level": "apply",
+        "competency_codes": ["SCI-P5-C2"]
+      }
+    ],
+    "prerequisite_topic_codes": ["T-001"]
+  },
+  "competencies": [
+    {
+      "code": "SCI-P5-C1",
+      "description": "Recall and describe the biological process of photosynthesis.",
+      "competency_type": "knowledge",
+      "bloom_level": "understand"
+    },
+    {
+      "code": "SCI-P5-C2",
+      "description": "Connect photosynthesis to real-world importance in ecosystems and daily life.",
+      "competency_type": "skill",
+      "bloom_level": "apply"
+    }
+  ],
+  "knowledge_content": [
+    {
+      "content_type": "concept",
+      "title": "How Plants Make Their Own Food",
+      "body": "Unlike animals, **green plants make their own food** through a process called **photosynthesis**.\n\n**What plants need:**\n- **Sunlight** — energy source (captured by leaves)\n- **Water** — absorbed from the soil through roots\n- **Carbon dioxide (CO₂)** — taken in through tiny pores (stomata) on leaves\n- **Chlorophyll** — the green pigment in leaves that absorbs sunlight\n\n**What plants produce:**\n- **Glucose (sugar)** — used as food for growth and energy\n- **Oxygen (O₂)** — released into the air as a by-product\n\n**The photosynthesis equation:**\n\n> Water + Carbon dioxide → (sunlight + chlorophyll) → Glucose + Oxygen\n\nIn Ugandan agriculture, understanding photosynthesis explains why crops like maize and matoke grow better in open sunny fields than in shaded areas.",
+      "worked_examples": [],
+      "key_terms": ["photosynthesis", "chlorophyll", "glucose", "stomata", "carbon dioxide", "oxygen", "raw materials"],
+      "prerequisite_knowledge": ["Parts of a plant: roots, stem, leaves", "Basic understanding of sunlight and water"],
+      "media_references": ["diagram://photosynthesis-process.png"]
+    },
+    {
+      "content_type": "summary",
+      "title": "Photosynthesis at a Glance",
+      "body": "| What goes IN | What comes OUT |\n|---|---|\n| Water (H₂O) | Glucose (sugar) |\n| Carbon dioxide (CO₂) | Oxygen (O₂) |\n| Sunlight | — |\n| Chlorophyll (needed) | — |\n\n**Key facts to remember:**\n1. Photosynthesis happens mainly in **leaves**.\n2. Chlorophyll makes leaves **green** and captures light energy.\n3. Oxygen released by plants is what we **breathe**.\n4. Glucose is used for the plant's **growth, respiration, and storage**.",
+      "worked_examples": [],
+      "key_terms": ["photosynthesis", "inputs", "outputs"],
+      "prerequisite_knowledge": [],
+      "media_references": []
+    }
+  ],
+  "assessment_items": [
+    {
+      "code": "Q-001",
+      "question": "Which of the following is NOT a raw material needed for photosynthesis?",
+      "item_type": "multiple_choice",
+      "difficulty": "remember",
+      "options": ["Carbon dioxide", "Water", "Oxygen", "Sunlight"],
+      "correct_answer": "Oxygen",
+      "explanation": "The raw materials (inputs) for photosynthesis are water, carbon dioxide, and sunlight. Oxygen is a PRODUCT of photosynthesis — it is released by plants, not used by them during this process.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": ["Think about what goes INTO the plant, not what comes OUT."]
+    },
+    {
+      "code": "Q-002",
+      "question": "Why do plants in a dense forest often grow taller and develop larger leaves than plants in an open field?",
+      "item_type": "short_answer",
+      "difficulty": "apply",
+      "options": [],
+      "correct_answer": "Plants in a dense forest compete for sunlight, which is needed for photosynthesis. Growing taller and having larger leaves helps them capture more sunlight to produce more food.",
+      "explanation": "Photosynthesis requires sunlight. In a shaded forest, plants that grow taller and develop wider leaves intercept more light. This adaptation is a direct consequence of the plant's need for sunlight as a raw material in photosynthesis.",
+      "marks": 3,
+      "learning_outcome_codes": ["LO-002", "LO-003"],
+      "hints": [
+        "What does a plant need sunlight for?",
+        "If there are many trees, where does most of the sunlight go?"
+      ]
+    },
+    {
+      "code": "Q-003",
+      "question": "Chlorophyll is found mainly in plant roots.",
+      "item_type": "true_false",
+      "difficulty": "remember",
+      "options": ["True", "False"],
+      "correct_answer": "False",
+      "explanation": "Chlorophyll is found mainly in the LEAVES of a plant (and sometimes in green stems). Roots are underground and do not receive sunlight, so they do not need or contain significant amounts of chlorophyll.",
+      "marks": 1,
+      "learning_outcome_codes": ["LO-001"],
+      "hints": []
+    }
+  ],
+  "overall_difficulty": "understand",
+  "related_cko_ids": ["cko-sci-p5-002", "cko-sci-p6-001"]
+}
