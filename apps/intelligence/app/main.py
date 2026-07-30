@@ -90,12 +90,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
 
     engine = create_db_engine(settings)
-    if not settings.is_production:
-        # Dev/test convenience only. Production schema changes always go
-        # through Alembic (``alembic upgrade head``, run by
-        # docker-entrypoint.sh before this process starts) — never
-        # create_all against a real database, which has no migration
-        # history and can't be rolled back.
+    if settings.DATABASE_URL.startswith("sqlite"):
+        # Dev-only convenience: SQLite has no Alembic history to maintain
+        # locally. Production and any PostgreSQL-backed environment (even
+        # local dev pointing at a real Postgres) must use Alembic migrations
+        # exclusively — ``create_all`` has no versioning and can't be rolled
+        # back. Run ``alembic upgrade head`` manually after connecting to a
+        # new database.
         Base.metadata.create_all(engine)
 
     session_factory = create_session_factory(engine)
