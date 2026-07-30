@@ -152,6 +152,21 @@ class Settings(BaseSettings):
     RATE_LIMIT_AI: str = "20/minute"
     RATE_LIMIT_UPLOAD: str = "10/minute"
 
+    # ── Supabase ────────────────────────────────────────────────────────────────
+    # Project URL (e.g. "https://ghervrzmjqbotltmtsqe.supabase.co") — used
+    # by Supabase Storage for uploading curriculum files, generating signed
+    # URLs, and other server-side Supabase API calls. Leave empty in local
+    # dev if you don't need Supabase features.
+    SUPABASE_URL: str = ""
+
+    # service_role key — required for server-side Supabase operations
+    # (bucket management, admin reads). Never expose this to the browser.
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+
+    # anon/public key — safe to expose; used when routing through
+    # the backend with RLS policies applied.
+    SUPABASE_ANON_KEY: str = ""
+
     # ── Derived helpers ───────────────────────────────────────────────────────
     @property
     def is_production(self) -> bool:
