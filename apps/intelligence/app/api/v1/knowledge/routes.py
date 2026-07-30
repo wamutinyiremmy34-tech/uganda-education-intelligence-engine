@@ -34,8 +34,6 @@ distinct, intentionally public concern from the acquisition pipeline that
 produces them, so these two stay unauthenticated.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 from typing import Annotated
 
@@ -107,7 +105,7 @@ async def upload(
     request: Request,
     registry: Annotated[BaseUploadRegistry, Depends(get_upload_registry)],
     file: UploadFile = File(...),
-) -> SuccessResponse[KnowledgeUploadResponseData]:
+):
     """Persist a raw source document (PDF/DOCX/TXT/Markdown) and register it for later processing."""
     content = await file.read()
     uploaded = registry.register(file.filename or "upload", content)
