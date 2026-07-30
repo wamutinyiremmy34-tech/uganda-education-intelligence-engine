@@ -107,3 +107,14 @@ class BaseLLM(ABC):
     def provider_name(self) -> str:
         """Return the canonical provider identifier (e.g. ``'gemma'``)."""
         ...
+
+    async def close(self) -> None:
+        """
+        Release any resources held by this provider (e.g. an
+        ``httpx.AsyncClient``). Called once during application shutdown
+        (see ``app/main.py``'s lifespan). Default no-op, deliberately
+        concrete rather than abstract — most providers hold nothing that
+        needs explicit cleanup; override only if yours does (see
+        ``GemmaProvider.close``).
+        """
+        return None

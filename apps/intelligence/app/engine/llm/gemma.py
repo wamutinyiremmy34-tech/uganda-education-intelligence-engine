@@ -86,6 +86,14 @@ class GemmaProvider(BaseLLM):
     async def initialize(self) -> None:
         """Validate configuration and prepare an HTTP client for live calls, if credentials are present."""
         if not self._settings.GEMMA_API_KEY:
+            if self._settings.is_production:
+                # validate_settings_or_raise() already rejected this before
+                # app startup; if we somehow reach here, raise immediately
+                # rather than silently serving placeholder text in production.
+                raise RuntimeError(
+                    "GEMMA_API_KEY is not set in production — refusing to start in placeholder mode. "
+                    "Set a real Gemma Cloud API key via the GEMMA_API_KEY environment variable."
+                )
             logger.warning(
                 "gemma_provider.no_api_key",
                 message="GEMMA_API_KEY is not set — running in placeholder mode",
@@ -105,13 +113,19 @@ class GemmaProvider(BaseLLM):
             model=self._model,
             environment=self._settings.ENVIRONMENT,
             live=bool(self._settings.GEMMA_API_KEY),
+            api_base_url=self._settings.GEMMA_API_BASE_URL if self._settings.GEMMA_API_KEY else None,
+            timeout_seconds=self._settings.GEMMA_TIMEOUT_SECONDS if self._settings.GEMMA_API_KEY else None,
+            max_retries=self._settings.GEMMA_MAX_RETRIES if self._settings.GEMMA_API_KEY else None,
         )
 
     async def generate(self, request: GenerateRequest) -> GenerateResponse:
         """
         Generate a completion for *request*.
 
-        Placeholder mode (no API key) returns deterministic stub text.
+        Placeholder mode (no API key) returns deterministic stub text in
+        development. In production the app refuses to start without an API
+        key (see ``initialize()``), so placeholder mode is never reached in
+        a live deployment — but we guard here too as a safety net.
         Live mode calls Gemma Cloud with retries, raising ``RuntimeError``
         only after every retry attempt has been exhausted.
         """
@@ -121,6 +135,11 @@ class GemmaProvider(BaseLLM):
             )
 
         if not self._settings.GEMMA_API_KEY:
+            if self._settings.is_production:
+                raise RuntimeError(
+                    "GEMMA_API_KEY is not set — generate() must not be called in placeholder "
+                    "mode in production. This is a deployment configuration error."
+                )
             return self._placeholder_response(request)
 
         return await self._call_gemma_cloud(request)
@@ -151,6 +170,18 @@ class GemmaProvider(BaseLLM):
                 "placeholder": not api_key_present,
             },
         )
+
+    async def close(self) -> None:
+        """
+        Close the underlying HTTP client, if one was created (live mode
+        only — placeholder mode never creates one). Called once during
+        application shutdown; fixes the previously-disclosed gap where the
+        client was never explicitly closed (see the pre-implementation
+        deployment audit).
+        """
+        if self._http_client is not None:
+            await self._http_client.aclose()
+            self._http_client = None
 
     # ── Placeholder mode (unchanged from the original stub behaviour) ──────
 

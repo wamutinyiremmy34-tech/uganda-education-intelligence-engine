@@ -80,7 +80,7 @@ class DOCXExtractor(BaseExtractor):
             if not text:
                 continue
 
-            style_name = (para.style.name or "").lower()
+            style_name = (para.style.name or "" if para.style else "").lower()
             prefix = _HEADING_STYLE_MAP.get(style_name, "")
             lines.append(f"{prefix} {text}".strip() if prefix else text)
 

@@ -7,11 +7,11 @@ processors for both local development (human-readable) and production (JSON).
 
 import logging
 import sys
-from typing import Any
+from typing import Any, cast
 
 import structlog
 
-from app.config.settings import Environment, get_settings
+from app.config.settings import get_settings
 
 _configured = False
 
@@ -41,8 +41,13 @@ def configure_logging(force: bool = False) -> None:
         structlog.processors.StackInfoRenderer(),
     ]
 
-    if settings.ENVIRONMENT == Environment.PRODUCTION:
-        # Machine-readable JSON in production / staging
+    if settings.is_production or settings.is_staging:
+        # Machine-readable JSON in production / staging — staging is meant
+        # to mirror production's log pipeline (structured JSON a log
+        # aggregator can parse), not development's human-readable console
+        # output. Previously this checked ``ENVIRONMENT == PRODUCTION``
+        # only, silently giving staging development-style logs despite this
+        # comment already saying otherwise.
         renderer: Any = structlog.processors.JSONRenderer()
     else:
         # Pretty console output for local development
@@ -87,4 +92,4 @@ def get_logger(name: str) -> structlog.BoundLogger:
         logger = get_logger(__name__)
         logger.info("event_name", key="value")
     """
-    return structlog.get_logger(name)
+    return cast(structlog.BoundLogger, structlog.get_logger(name))

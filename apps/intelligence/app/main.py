@@ -5,14 +5,22 @@ Startup sequence
 ----------------
 1. configure_logging()          — structlog + stdlib root handler
 2. Settings loaded (cached singleton)
-3. LLM provider created and initialised
-4. Provider stored in DI layer via set_llm_provider()
-5. Routes mounted — /  and  /health
+3. validate_settings_or_raise() — refuses to start in production with an
+                                   unsafe configuration (see app/config/validation.py)
+4. Database engine created; dev/test convenience: tables created via
+   ``Base.metadata.create_all()`` against the default local SQLite file
+   (production always applies versioned Alembic migrations *before* this
+   process starts — see docker-entrypoint.sh — and never uses create_all)
+5. Superadmin bootstrap — see app/auth/services/bootstrap.py
+6. LLM provider created and initialised
+7. Provider stored in DI layer via set_llm_provider()
+8. Routes mounted — /, /health, and every /api/v1/* router
 
 Shutdown sequence
 -----------------
-1. Shutdown log event emitted
-2. (Future) graceful client teardown hooks here
+1. LLM provider's HTTP client closed (see GemmaProvider.close())
+2. Database engine disposed
+3. Shutdown log event emitted
 """
 
 from collections.abc import AsyncGenerator
@@ -20,13 +28,26 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import SlowAPIMiddleware
+from slowapi.errors import RateLimitExceeded
 
 from app.api.dependencies.llm import create_llm_provider, set_llm_provider
 from app.api.routes import health, root
 from app.api.v1 import v1_router
-from app.api.v1.middleware import ExceptionMiddleware, RequestIDMiddleware, RequestTimingMiddleware
+from app.api.v1.middleware import (
+    ExceptionMiddleware,
+    RequestIDMiddleware,
+    RequestTimingMiddleware,
+    SecurityHeadersMiddleware,
+)
+from app.auth.repository.sql.repository import SQLUserRepository
+from app.auth.services.bootstrap import ensure_superadmin_exists
 from app.config.settings import get_settings
+from app.config.validation import validate_settings_or_raise
 from app.core.errors import register_exception_handlers
+from app.core.rate_limit import configure_limiter, limiter, rate_limit_exceeded_handler
+from app.db.models import Base
+from app.db.session import create_db_engine, create_session_factory, session_scope
 from app.utils.logging import configure_logging, get_logger
 
 # Configure logging before anything else so all subsequent loggers
@@ -45,13 +66,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     Startup
     -------
     - Log service identity and configuration.
+    - Prepare the database (dev/test convenience only — see module docstring).
+    - Ensure the first Super Administrator exists, if configured.
     - Instantiate and initialise the LLM provider.
     - Store it in the DI layer so route handlers can retrieve it.
 
     Shutdown
     --------
+    - Close the LLM provider's HTTP client.
+    - Dispose the database engine's connection pool.
     - Log clean shutdown event.
-    - (Future) close database connections, flush telemetry, etc.
     """
     settings = get_settings()
 
@@ -64,6 +88,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         llm_provider=settings.LLM_PROVIDER,
         debug=settings.DEBUG,
     )
+
+    engine = create_db_engine(settings)
+    if not settings.is_production:
+        # Dev/test convenience only. Production schema changes always go
+        # through Alembic (``alembic upgrade head``, run by
+        # docker-entrypoint.sh before this process starts) — never
+        # create_all against a real database, which has no migration
+        # history and can't be rolled back.
+        Base.metadata.create_all(engine)
+
+    session_factory = create_session_factory(engine)
+    with session_scope(session_factory) as session:
+        ensure_superadmin_exists(settings, SQLUserRepository(session))
 
     # Create provider, initialise it, then register it in the DI singleton.
     llm = create_llm_provider(settings)
@@ -79,6 +116,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield  # ← application runs here
 
     # ── SHUTDOWN ──────────────────────────────────────────────────────────────
+    await llm.close()
+    engine.dispose()
     logger.info(
         "service.shutdown",
         name=settings.APP_NAME,
@@ -96,6 +135,8 @@ def create_app() -> FastAPI:
     isolated test instances without side-effects.
     """
     settings = get_settings()
+    validate_settings_or_raise(settings)
+    configure_limiter(enabled=settings.RATE_LIMIT_ENABLED)
 
     app = FastAPI(
         title=settings.APP_NAME,
@@ -110,12 +151,21 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # ── Rate limiting ────────────────────────────────────────────────────────
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # type: ignore[arg-type]
+    app.add_middleware(SlowAPIMiddleware)
+
     # ── Middleware ─────────────────────────────────────────────────────────────
-    # CORS is intentionally open during development.
-    # Restrict ``allow_origins`` before deploying to production.
+    # CORS: an explicit allow-list in every environment (never a wildcard —
+    # this app always sends allow_credentials=True, and browsers reject
+    # combining that with allow_origins=["*"] anyway). Development falls
+    # back to the local Next.js dev server origins when unset; production
+    # with no allow-list configured is rejected outright at startup by
+    # validate_settings_or_raise() above, never silently served.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"] if settings.is_debug else [],
+        allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -123,8 +173,10 @@ def create_app() -> FastAPI:
 
     # Starlette applies middleware in reverse of the order added — the last
     # one added here (ExceptionMiddleware) becomes outermost, so it can
-    # catch anything raised by RequestTimingMiddleware/RequestIDMiddleware
-    # themselves, not just route handlers (see app/api/v1/middleware/exception.py).
+    # catch anything raised by RequestTimingMiddleware/RequestIDMiddleware/
+    # SecurityHeadersMiddleware themselves, not just route handlers (see
+    # app/api/v1/middleware/exception.py).
+    app.add_middleware(SecurityHeadersMiddleware, hsts_enabled=settings.is_production)
     app.add_middleware(RequestTimingMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(ExceptionMiddleware)

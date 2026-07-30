@@ -58,14 +58,16 @@ function initialsFor(name: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useUserStore();
+  const { user, logout, frontendRole } = useUserStore();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
-  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === "admin");
+  // frontendRole() maps BackendUserRole → UserRole: both "administrator" and
+  // "super_administrator" become "admin", so this correctly shows the Admin
+  // nav item for all admin-tier accounts.
+  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || frontendRole() === "admin");
 
   const handleLogout = () => {
-    logout();
-    router.push("/login");
+    void logout().finally(() => router.push("/login"));
   };
 
   return (

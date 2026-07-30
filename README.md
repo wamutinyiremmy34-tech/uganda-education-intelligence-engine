@@ -1,4 +1,4 @@
-# Uganda Education Intelligence Engine (UEIE)
++# Uganda Education Intelligence Engine (UEIE)
 
 A production-grade AI platform that delivers personalised, curriculum-aligned tutoring and assessment for Ugandan learners.
 

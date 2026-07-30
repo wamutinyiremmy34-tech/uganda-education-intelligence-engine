@@ -7,6 +7,8 @@ Usage::
     from app.pipeline.extractors import get_extractor
 """
 
+from pathlib import Path
+
 from app.pipeline.extractors.base import BaseExtractor
 from app.pipeline.extractors.docx import DOCXExtractor
 from app.pipeline.extractors.markdown import MarkdownExtractor
@@ -37,15 +39,13 @@ def get_extractor(format: DocumentFormat) -> BaseExtractor:
     return extractor
 
 
-def extractor_for_path(path: "str | __import__('pathlib').Path") -> BaseExtractor:
+def extractor_for_path(path: str | Path) -> BaseExtractor:
     """
     Infer the correct extractor from a file's extension.
 
     Raises:
         ValueError: If the extension is not recognised.
     """
-    from pathlib import Path
-
     suffix = Path(path).suffix.lower().lstrip(".")
     try:
         fmt = DocumentFormat(suffix)

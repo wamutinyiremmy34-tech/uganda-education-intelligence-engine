@@ -13,8 +13,15 @@ this stage.  It follows the Open/Closed principle: add new keywords to the
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
-from app.pipeline.models import SectionType
+from app.pipeline.models import (
+    ClassLevel,
+    DocumentType,
+    EducationLevelHint,
+    SectionType,
+    SubjectHint,
+)
 
 # ── Keyword map: ordered list of (pattern, SectionType) ───────────────────────
 # Earlier entries take priority.
@@ -114,15 +121,6 @@ class CurriculumSectionClassifier:
 # ══════════════════════════════════════════════════════════════════════════════
 # CurriculumMetadataDetector
 # ══════════════════════════════════════════════════════════════════════════════
-
-from dataclasses import dataclass
-
-from app.pipeline.models import (
-    ClassLevel,
-    DocumentType,
-    EducationLevelHint,
-    SubjectHint,
-)
 
 
 @dataclass(frozen=True)
@@ -296,7 +294,7 @@ class CurriculumMetadataDetector:
             subject=subject,
             document_type=document_type,
             detected_title=detected_title,
-            confidence_notes=notes,  # type: ignore[arg-type]
+            confidence_notes=notes,
         )
 
     # ── Private helpers ────────────────────────────────────────────────────────

@@ -29,6 +29,21 @@ from app.knowledge.validators import rules
 CKORule = Callable[["CanonicalKnowledgeObject"], None]
 
 
+def _validate_all_content_blocks_not_blank(cko: "CanonicalKnowledgeObject") -> None:
+    for block in cko.knowledge_content:
+        rules.validate_knowledge_content_body_not_blank(block)
+
+
+def _validate_all_assessment_answers_in_options(cko: "CanonicalKnowledgeObject") -> None:
+    for item in cko.assessment_items:
+        rules.validate_assessment_item_answer_in_options(item)
+
+
+def _validate_all_assessment_items_have_explanation(cko: "CanonicalKnowledgeObject") -> None:
+    for item in cko.assessment_items:
+        rules.validate_assessment_item_has_explanation(item)
+
+
 class CKOValidator:
     """
     Stateless validator that runs all registered CKO-level rules.
@@ -58,20 +73,11 @@ class CKOValidator:
         lambda cko: rules.validate_prerequisite_codes_not_self_referential(cko.topic),
 
         # — content blocks ────────────────────────────────────────────────────
-        lambda cko: [
-            rules.validate_knowledge_content_body_not_blank(block)
-            for block in cko.knowledge_content
-        ],
+        _validate_all_content_blocks_not_blank,
 
         # — assessment items ──────────────────────────────────────────────────
-        lambda cko: [
-            rules.validate_assessment_item_answer_in_options(item)
-            for item in cko.assessment_items
-        ],
-        lambda cko: [
-            rules.validate_assessment_item_has_explanation(item)
-            for item in cko.assessment_items
-        ],
+        _validate_all_assessment_answers_in_options,
+        _validate_all_assessment_items_have_explanation,
     ]
 
     @classmethod

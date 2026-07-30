@@ -80,7 +80,6 @@ class SectionDetector:
         sections: list[DetectedSection] = []
 
         # Build boundary list: [(heading_line_number, heading_object), ...]
-        boundaries = [(h.line_number for h in headings)]  # noqa: redundant—use list below
         boundary_list = [(h.line_number, h) for h in headings]
 
         # ── Preamble: text before the first heading ────────────────────────────

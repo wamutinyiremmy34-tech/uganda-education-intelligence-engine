@@ -10,7 +10,14 @@ __pycache__/
 .venv/
 venv/
 env/
+
+# Real environment files — every *.example template stays tracked, every
+# real file (which may hold real secrets: SECRET_KEY, GEMMA_API_KEY,
+# DATABASE_URL, SUPERADMIN_PASSWORD, ...) never does.
 .env
+.env.*
+!.env.example
+!.env.*.example
 
 # uv
 # NOTE: uv.lock is intentionally NOT ignored — it is committed for

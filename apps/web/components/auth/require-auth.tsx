@@ -4,13 +4,26 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { useHydrated } from "@/hooks/use-hydrated";
+import { toFrontendRole } from "@/services/auth-service";
 import { useUserStore, type UserRole } from "@/store/user-store";
 
 /**
- * Gates a page behind the mocked auth session, optionally by role.
- * Redirects to `/login` (unauthenticated) or `/dashboard` (wrong role)
- * once client-side hydration has settled — see `useHydrated`'s docstring
- * for why the check can't run on the very first render.
+ * Gates a route behind a real JWT-backed auth session, optionally by role.
+ *
+ * Role check
+ * ──────────
+ * `user.role` is a `BackendUserRole` (`"student" | "teacher" |
+ * "administrator" | "super_administrator"`). `allowedRoles` is expressed
+ * in `UserRole` terms (`"student" | "teacher" | "admin"`), so we map
+ * through `toFrontendRole` before comparing — both `administrator` and
+ * `super_administrator` map to `"admin"`.
+ *
+ * Redirect behaviour
+ * ──────────────────
+ * Redirects to `/login` when unauthenticated, or to `/dashboard` when the
+ * role is insufficient. Both redirects are deferred until after hydration
+ * (see `useHydrated`) so a hard refresh of a protected page doesn't
+ * briefly bounce an already-logged-in user.
  */
 export function RequireAuth({
   children,
@@ -23,7 +36,10 @@ export function RequireAuth({
   const router = useRouter();
   const { isAuthenticated, user } = useUserStore();
 
-  const roleAllowed = !allowedRoles || (user && allowedRoles.includes(user.role));
+  // Map the raw backend role → frontend role before comparing against
+  // the caller's `allowedRoles` list (which is always in frontend terms).
+  const frontendRole = user ? toFrontendRole(user.role) : null;
+  const roleAllowed = !allowedRoles || (frontendRole !== null && allowedRoles.includes(frontendRole));
 
   React.useEffect(() => {
     if (!hydrated) return;

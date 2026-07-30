@@ -1,5 +1,47 @@
+/**
+ * Central HTTP client for the UEIE frontend.
+ *
+ * Every service function in `services/` goes through `apiFetch` or
+ * `apiFetchUpload`. Nothing else calls `fetch()` directly.
+ *
+ * Auth injection
+ * ──────────────
+ * `getAccessToken` / `getRefreshSession` are injected at runtime by
+ * `configureApiClient()`, called once in `app/layout.tsx`. This avoids a
+ * circular import between this module and `store/user-store.ts` (the
+ * store imports service functions; service functions import this module).
+ *
+ * On every authenticated request the current access token is attached as
+ * `Authorization: Bearer <token>`. On a 401 response the client attempts
+ * one silent token refresh via `refreshSession()`, then retries the
+ * original request once with the new token. If the refresh also fails the
+ * 401 is re-thrown so the calling component can redirect to `/login`.
+ */
+
 import { API_BASE_URL } from "./config";
 import type { ErrorResponse, SuccessResponse } from "@/types/api";
+
+// ── Auth bridge (injected at runtime to break circular import) ────────────────
+
+type GetAccessToken = () => string | null;
+type RefreshSession = () => Promise<boolean>;
+
+let _getAccessToken: GetAccessToken = () => null;
+let _refreshSession: RefreshSession = async () => false;
+
+/**
+ * Wire the auth store into the API client.
+ * Call once in the root layout after the Zustand store is available.
+ */
+export function configureApiClient(
+  getAccessToken: GetAccessToken,
+  refreshSession: RefreshSession,
+): void {
+  _getAccessToken = getAccessToken;
+  _refreshSession = refreshSession;
+}
+
+// ── Error class ───────────────────────────────────────────────────────────────
 
 /**
  * ApiError — the one error type every API call throws. Carries the
@@ -24,7 +66,13 @@ export class ApiError extends Error {
   get isRetryable(): boolean {
     return this.status === 0 || this.status === 502 || this.status === 503 || this.status === 504;
   }
+
+  get isUnauthorized(): boolean {
+    return this.status === 401;
+  }
 }
+
+// ── Options ───────────────────────────────────────────────────────────────────
 
 export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
@@ -34,6 +82,12 @@ export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   retryDelayMs?: number;
   /** Abort the request after this many milliseconds. */
   timeoutMs?: number;
+  /**
+   * Set to false to skip attaching the Authorization header for this
+   * specific call (used by auth endpoints themselves — login, refresh).
+   * Defaults to true.
+   */
+  withAuth?: boolean;
 }
 
 const DEFAULT_RETRIES = 2;
@@ -44,34 +98,54 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// ── Public API ────────────────────────────────────────────────────────────────
+
 /**
  * The single fetch wrapper every service function in `services/` goes
- * through — centralised JSON handling, error normalisation, timeout, and
- * retry, so no page component ever calls `fetch()` directly.
+ * through — centralised JSON handling, error normalisation, timeout,
+ * retry, and auth header injection.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { body, headers, ...rest } = options;
-  return executeWithRetry<T>(path, rest, {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    ...headers,
-  }, body === undefined ? undefined : JSON.stringify(body));
+  const { body, headers, withAuth = true, ...rest } = options;
+  const authHeaders = withAuth ? buildAuthHeaders() : {};
+  return executeWithRetry<T>(
+    path,
+    { withAuth, ...rest },
+    {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...authHeaders,
+      ...headers,
+    },
+    body === undefined ? undefined : JSON.stringify(body),
+  );
 }
 
 /**
- * Like ``apiFetch``, but sends a ``FormData`` body (multipart) instead of
- * JSON — for file uploads (see ``services/admin-service.ts``). Shares the
- * exact same retry/timeout/error-normalisation path as ``apiFetch``; the
- * browser sets the multipart ``Content-Type`` boundary itself, so no
- * ``Content-Type`` header is set here.
+ * Like `apiFetch`, but sends a `FormData` body (multipart) instead of
+ * JSON — for file uploads. The browser sets the multipart
+ * `Content-Type` boundary itself, so no `Content-Type` is set here.
  */
 export async function apiFetchUpload<T>(
   path: string,
   formData: FormData,
   options: Omit<ApiFetchOptions, "body"> = {},
 ): Promise<T> {
-  const { headers, ...rest } = options;
-  return executeWithRetry<T>(path, rest, { Accept: "application/json", ...headers }, formData);
+  const { headers, withAuth = true, ...rest } = options;
+  const authHeaders = withAuth ? buildAuthHeaders() : {};
+  return executeWithRetry<T>(
+    path,
+    { withAuth, ...rest },
+    { Accept: "application/json", ...authHeaders, ...headers },
+    formData,
+  );
+}
+
+// ── Internals ─────────────────────────────────────────────────────────────────
+
+function buildAuthHeaders(): Record<string, string> {
+  const token = _getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function executeWithRetry<T>(
@@ -80,7 +154,14 @@ async function executeWithRetry<T>(
   headers: HeadersInit,
   body: BodyInit | undefined,
 ): Promise<T> {
-  const { retries = DEFAULT_RETRIES, retryDelayMs = DEFAULT_RETRY_DELAY_MS, timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = options;
+  const {
+    retries = DEFAULT_RETRIES,
+    retryDelayMs = DEFAULT_RETRY_DELAY_MS,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    withAuth = true,
+    ...rest
+  } = options;
+
   const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
   const init: RequestInit = { ...rest, headers, body };
 
@@ -96,6 +177,24 @@ async function executeWithRetry<T>(
 
       if (!response.ok) {
         const error = await toApiError(response);
+
+        // ── 401 → attempt one silent token refresh, then retry once ──────────
+        if (error.isUnauthorized && withAuth && attempt === 0) {
+          const refreshed = await _refreshSession();
+          if (refreshed) {
+            // Update the Authorization header with the new token and loop.
+            const newToken = _getAccessToken();
+            if (newToken) {
+              (init.headers as Record<string, string>)["Authorization"] =
+                `Bearer ${newToken}`;
+            }
+            continue;
+          }
+          // Refresh failed — session is gone. Throw as-is so the caller
+          // (require-auth.tsx) can redirect to /login.
+          throw error;
+        }
+
         if (error.isRetryable && attempt < retries) {
           lastError = error;
           await sleep(retryDelayMs * 2 ** attempt);
@@ -133,8 +232,17 @@ async function executeWithRetry<T>(
 async function toApiError(response: Response): Promise<ApiError> {
   try {
     const payload = (await response.json()) as ErrorResponse;
-    return new ApiError(response.status, payload.error.code, payload.error.message, payload.error.details);
+    return new ApiError(
+      response.status,
+      payload.error.code,
+      payload.error.message,
+      payload.error.details,
+    );
   } catch {
-    return new ApiError(response.status, `http_${response.status}`, response.statusText || "Request failed.");
+    return new ApiError(
+      response.status,
+      `http_${response.status}`,
+      response.statusText || "Request failed.",
+    );
   }
 }

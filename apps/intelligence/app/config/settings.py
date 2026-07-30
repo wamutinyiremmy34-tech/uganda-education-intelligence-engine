@@ -30,6 +30,22 @@ class LLMProvider(StrEnum):
     ANTHROPIC = "anthropic"
 
 
+# Development-only default. Never relied upon in staging/production — see
+# ``Settings.validate_for_production()``, which requires an explicit,
+# non-wildcard allow-list before the app is considered production-ready.
+_DEFAULT_DEV_CORS_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+
+# Development-only default. Points at a local SQLite file so `uvicorn
+# app.main:app` works out of the box with zero setup — never used in
+# production, where ``DATABASE_URL`` must point at a real Postgres instance
+# (validated by ``Settings.validate_for_production()``).
+_DEFAULT_DEV_DATABASE_URL = "sqlite:///./data/app.db"
+
+# Minimum acceptable length for SECRET_KEY in production. 32 bytes is the
+# usual floor for an HS256 signing secret; shorter keys are brute-forceable.
+_MIN_SECRET_KEY_LENGTH = 32
+
+
 class Settings(BaseSettings):
     """
     Central application configuration.
@@ -38,6 +54,14 @@ class Settings(BaseSettings):
       1. Real environment variables
       2. .env file in the current working directory
       3. Default values declared below
+
+    Every field has a safe, working default so the app boots in development
+    and in tests with zero configuration (mirrors the existing
+    ``GEMMA_API_KEY`` placeholder-mode precedent). Production readiness is a
+    *separate*, explicit check — see ``validate_for_production()`` — rather
+    than baked into field defaults, so this class stays freely instantiable
+    everywhere (tests, scripts, dev) without every caller needing to supply
+    production-grade secrets.
     """
 
     model_config = SettingsConfigDict(
@@ -76,6 +100,57 @@ class Settings(BaseSettings):
     # ── Server ────────────────────────────────────────────────────────────────
     HOST: str = "0.0.0.0"
     PORT: int = 8000
+    # Number of uvicorn worker processes for the production start command
+    # (see docker-entrypoint.sh / railway.json). Not read by the app itself.
+    WEB_CONCURRENCY: int = 2
+
+    # ── Database ──────────────────────────────────────────────────────────────
+    # SQLAlchemy connection URL. Defaults to a local SQLite file in
+    # development so the app boots with zero setup; production MUST set a
+    # real ``postgresql+psycopg://...`` URL (enforced by
+    # ``validate_for_production()``).
+    DATABASE_URL: str = _DEFAULT_DEV_DATABASE_URL
+    # Emit SQLAlchemy engine SQL statements to the log — dev/debug only.
+    DATABASE_ECHO: bool = False
+
+    # ── Authentication (JWT) ──────────────────────────────────────────────────
+    # HMAC signing secret for access/refresh tokens. Empty by default so the
+    # app still boots in dev/test (a random per-process key is generated on
+    # first use in that case — see ``app.auth.security.jwt``); production
+    # MUST set a real, stable secret (enforced by
+    # ``validate_for_production()``) — a per-process random key would
+    # invalidate every issued token on every restart/redeploy.
+    SECRET_KEY: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+
+    # First Super Administrator account, created idempotently at startup if
+    # both are set and no super admin exists yet (see
+    # ``app.auth.services.bootstrap``). Optional — a fresh dev environment
+    # can run without either set; production should set both once, then may
+    # leave them in place (bootstrap is idempotent — a second run is a
+    # no-op) or unset them after the first successful deploy.
+    SUPERADMIN_EMAIL: str = ""
+    SUPERADMIN_PASSWORD: str = ""
+
+    # ── CORS ──────────────────────────────────────────────────────────────────
+    # Comma-separated list of allowed browser origins, e.g.
+    # "https://app.example.com,https://admin.example.com". Empty in
+    # development falls back to the local Next.js dev server origins (see
+    # ``cors_origins`` below); empty in production is a startup error —
+    # there is no wildcard fallback, since ``allow_credentials=True`` and a
+    # wildcard origin must never be combined (browsers reject it, and it
+    # would defeat the purpose of an allow-list).
+    CORS_ALLOWED_ORIGINS: str = ""
+
+    # ── Rate limiting ─────────────────────────────────────────────────────────
+    RATE_LIMIT_ENABLED: bool = True
+    # slowapi/limits syntax: "<count>/<second|minute|hour|day>".
+    RATE_LIMIT_DEFAULT: str = "100/minute"
+    RATE_LIMIT_AUTH: str = "5/minute"
+    RATE_LIMIT_AI: str = "20/minute"
+    RATE_LIMIT_UPLOAD: str = "10/minute"
 
     # ── Derived helpers ───────────────────────────────────────────────────────
     @property
@@ -83,8 +158,67 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT == Environment.PRODUCTION
 
     @property
+    def is_staging(self) -> bool:
+        return self.ENVIRONMENT == Environment.STAGING
+
+    @property
     def is_debug(self) -> bool:
         return self.DEBUG or self.ENVIRONMENT == Environment.DEVELOPMENT
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """
+        The resolved CORS allow-list for ``CORSMiddleware``.
+
+        Explicit ``CORS_ALLOWED_ORIGINS`` always wins. If unset: development
+        falls back to the local Next.js dev server origins; production
+        resolves to an empty list (rejected by ``validate_for_production()``
+        before the app is allowed to serve traffic — see ``app/main.py``).
+        Never returns ``["*"]``: this app always sends
+        ``allow_credentials=True`` (needed for the ``Authorization`` header
+        on cross-origin requests), and a wildcard origin combined with
+        credentials is both browser-rejected and unsafe.
+        """
+        if self.CORS_ALLOWED_ORIGINS.strip():
+            return [origin.strip() for origin in self.CORS_ALLOWED_ORIGINS.split(",") if origin.strip()]
+        if self.is_production:
+            return []
+        return _DEFAULT_DEV_CORS_ORIGINS.split(",")
+
+    def validate_for_production(self) -> list[str]:
+        """
+        Return every reason this configuration is unsafe to run in
+        production, or an empty list if it's clean.
+
+        Deliberately a pure function (no side effects, no raising) so it can
+        be unit-tested exhaustively; ``app.config.validation.
+        validate_settings_or_raise`` is the fail-loud wrapper actually
+        called from application startup.
+        """
+        problems: list[str] = []
+
+        if not self.SECRET_KEY:
+            problems.append("SECRET_KEY is not set — required to sign JWTs in production.")
+        elif len(self.SECRET_KEY) < _MIN_SECRET_KEY_LENGTH:
+            problems.append(f"SECRET_KEY is shorter than {_MIN_SECRET_KEY_LENGTH} characters — too weak for production.")
+
+        if not self.DATABASE_URL or self.DATABASE_URL.startswith("sqlite"):
+            problems.append("DATABASE_URL is not set to a real database — SQLite is a development-only default.")
+
+        if not self.GEMMA_API_KEY:
+            problems.append(
+                "GEMMA_API_KEY is not set — the LLM provider would silently run in placeholder mode in production."
+            )
+
+        if not self.CORS_ALLOWED_ORIGINS.strip():
+            problems.append("CORS_ALLOWED_ORIGINS is not set — no browser client would be able to call this API.")
+        elif "*" in self.cors_origins:
+            problems.append("CORS_ALLOWED_ORIGINS must not include '*' — credentials and wildcard origins never mix.")
+
+        if self.DEBUG:
+            problems.append("DEBUG is true — must be false in production (exposes /docs, /redoc, /openapi.json).")
+
+        return problems
 
 
 @lru_cache(maxsize=1)

@@ -18,12 +18,14 @@ Usage (in ``app/main.py``)::
 from fastapi import APIRouter
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.chat import router as chat_router
 from app.api.v1.evaluation import router as evaluation_router
 from app.api.v1.knowledge import router as knowledge_router
 from app.api.v1.search import router as search_router
 
 v1_router = APIRouter(prefix="/api/v1")
+v1_router.include_router(auth_router)
 v1_router.include_router(chat_router)
 v1_router.include_router(knowledge_router)
 v1_router.include_router(search_router)

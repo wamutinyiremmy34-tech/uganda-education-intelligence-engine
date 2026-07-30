@@ -14,13 +14,22 @@ POST /cbt/generate and POST /cbt/submit call the real ``CBTService``
 (DI-wired in ``app.api.dependencies.cbt``) — see
 ``app/ai/skills/cbt/README.md`` for why CBT generation/marking never
 calls an LLM.
+
+``POST /chat``, ``POST /cbt/generate``, and ``POST /cbt/submit`` are
+rate-limited (``Settings.RATE_LIMIT_AI``) — these are the routes that
+actually call the (metered) Gemma Cloud API or run the retrieval/embedding
+pipeline, per the pre-implementation deployment audit's "no rate limiting
+anywhere" finding. Deliberately left unauthenticated (no ``require_roles``
+gate) — these are the core student-facing product surface, not a
+privileged operation; see ``app/auth/README.md`` for the roles that *are*
+gated.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.ai.skills.cbt.models.models import CBTAnswer, CBTRequest, CBTSubmission
 from app.ai.skills.cbt.services.cbt_service import CBTService
@@ -58,6 +67,7 @@ from app.api.v1.schemas.chat import (
     RevisionRequest,
     RevisionResponseData,
 )
+from app.core.rate_limit import ai_limit, limiter
 
 router = APIRouter(tags=["chat"])
 
@@ -67,8 +77,10 @@ router = APIRouter(tags=["chat"])
     response_model=SuccessResponse[ChatResponseData],
     summary="Single-turn or multi-turn tutor chat",
 )
+@limiter.limit(ai_limit)
 async def chat(
-    request: ChatRequest,
+    request: Request,
+    body: ChatRequest,
     tutor_service: Annotated[TutorService, Depends(get_tutor_service)],
 ) -> SuccessResponse[ChatResponseData]:
     """
@@ -79,14 +91,14 @@ async def chat(
     structured response.
     """
     tutor_request = TutorRequest(
-        text=request.text,
-        student_id=request.student_id,
-        conversation_id=request.conversation_id,
-        subject_area=request.subject_area,
-        topic_code=request.topic_code,
-        grade_or_year=request.grade_or_year,
-        education_level=request.education_level,
-        curriculum_version_id=request.curriculum_version_id,
+        text=body.text,
+        student_id=body.student_id,
+        conversation_id=body.conversation_id,
+        subject_area=body.subject_area,
+        topic_code=body.topic_code,
+        grade_or_year=body.grade_or_year,
+        education_level=body.education_level,
+        curriculum_version_id=body.curriculum_version_id,
     )
 
     try:
@@ -140,8 +152,10 @@ async def questions(request: QuestionRequest) -> SuccessResponse[QuestionRespons
     response_model=SuccessResponse[CBTGenerateResponseData],
     summary="Generate a computer-based test",
 )
+@limiter.limit(ai_limit)
 async def cbt_generate(
-    request: CBTGenerateRequest,
+    request: Request,
+    body: CBTGenerateRequest,
     cbt_service: Annotated[CBTService, Depends(get_cbt_service)],
 ) -> SuccessResponse[CBTGenerateResponseData]:
     """
@@ -152,14 +166,14 @@ async def cbt_generate(
     assessment items. See ``app/ai/skills/cbt/README.md``.
     """
     cbt_request = CBTRequest(
-        subject_area=request.subject_area,
-        topic_code=request.topic_code,
-        grade_or_year=request.grade_or_year,
-        education_level=request.education_level,
-        curriculum_version_id=request.curriculum_version_id,
-        num_questions=request.num_questions,
-        difficulty=request.difficulty,
-        question_types=request.question_types,
+        subject_area=body.subject_area,
+        topic_code=body.topic_code,
+        grade_or_year=body.grade_or_year,
+        education_level=body.education_level,
+        curriculum_version_id=body.curriculum_version_id,
+        num_questions=body.num_questions,
+        difficulty=body.difficulty,
+        question_types=body.question_types,
     )
 
     try:
@@ -196,8 +210,10 @@ async def cbt_generate(
     response_model=SuccessResponse[CBTSubmitResponseData],
     summary="Submit answers to a generated computer-based test and receive automatic marking",
 )
+@limiter.limit(ai_limit)
 async def cbt_submit(
-    request: CBTSubmitRequest,
+    request: Request,
+    body: CBTSubmitRequest,
     cbt_service: Annotated[CBTService, Depends(get_cbt_service)],
 ) -> SuccessResponse[CBTSubmitResponseData]:
     """
@@ -208,8 +224,8 @@ async def cbt_submit(
     ``cbt_id`` is unknown or has expired (see ``CBTNotFoundError``).
     """
     submission = CBTSubmission(
-        cbt_id=request.cbt_id,
-        answers=[CBTAnswer(question_id=a.question_id, submitted_answer=a.submitted_answer) for a in request.answers],
+        cbt_id=body.cbt_id,
+        answers=[CBTAnswer(question_id=a.question_id, submitted_answer=a.submitted_answer) for a in body.answers],
     )
 
     try:

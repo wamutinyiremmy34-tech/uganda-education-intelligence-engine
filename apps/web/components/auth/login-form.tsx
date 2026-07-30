@@ -12,21 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ApiError } from "@/lib/api-client";
 import { useUserStore } from "@/store/user-store";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-/**
- * Authentication is mocked (see `store/user-store.ts`'s docstring) —
- * there is no `POST /api/v1/auth/login` endpoint yet. This form validates
- * input for real and simulates the network round trip so the UX (loading
- * state, error handling) matches what a real integration will look like.
- */
 export function LoginForm() {
   const router = useRouter();
   const login = useUserStore((state) => state.login);
@@ -40,11 +35,23 @@ export function LoginForm() {
   const onSubmit = async (values: LoginValues) => {
     setSubmitting(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      const name = values.email.split("@")[0] ?? "Student";
-      login({ name: capitalize(name), email: values.email, role: "student" });
+      await login(values.email, values.password);
       toast.success("Welcome back!");
       router.push("/dashboard");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          form.setError("password", { message: "Incorrect email or password." });
+        } else if (err.status === 403) {
+          toast.error("Your account has been deactivated. Please contact support.");
+        } else if (err.status === 0) {
+          toast.error("Could not reach the server. Check your connection and try again.");
+        } else {
+          toast.error(err.message || "Login failed. Please try again.");
+        }
+      } else {
+        toast.error("An unexpected error occurred. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +86,12 @@ export function LoginForm() {
                 Forgot password?
               </Link>
             </div>
-            <Input id="password" type="password" autoComplete="current-password" {...form.register("password")} />
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              {...form.register("password")}
+            />
             {form.formState.errors.password ? (
               <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
             ) : null}
@@ -97,8 +109,4 @@ export function LoginForm() {
       </CardContent>
     </Card>
   );
-}
-
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }

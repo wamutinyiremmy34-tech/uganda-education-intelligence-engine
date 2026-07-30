@@ -238,30 +238,59 @@ have been indexed yet either, unless you've ingested some — see
 
 ## Running in production
 
-- **Set a real `GEMMA_API_KEY`** (and adjust `GEMMA_API_BASE_URL` if your
-  Gemma Cloud endpoint differs from the default). `GemmaProvider` retries
-  transient failures (timeouts, 429, 5xx) with exponential backoff, up to
-  `GEMMA_MAX_RETRIES` attempts, and respects `GEMMA_TIMEOUT_SECONDS`.
-- **Point `CHROMA_PERSIST_DIRECTORY` and `KNOWLEDGE_REPOSITORY_DIRECTORY`**
-  at persistent volumes — both are plain local-disk paths (ChromaDB's
-  embedded persistent client; one JSON file per CKO), not external
-  services, so they must survive container restarts/redeploys.
+### Deploying (Railway)
+
+This service ships a `Dockerfile`, `.dockerignore`, `docker-entrypoint.sh`,
+and `railway.json` (all in this directory). On Railway: create a service
+from this repo, set its **Root Directory** to `apps/intelligence` (so
+Railway finds `railway.json`/`Dockerfile` here instead of the repo root),
+attach a **persistent volume** mounted at `/data` (matching the production
+`CHROMA_PERSIST_DIRECTORY`/`KNOWLEDGE_REPOSITORY_DIRECTORY`/
+`UPLOADS_DIRECTORY` defaults in `.env.production.example`), attach a
+**PostgreSQL** database (Railway's own `DATABASE_URL` output var maps
+directly), and set every variable documented in
+[`.env.production.example`](./.env.production.example). `docker-entrypoint.sh`
+runs `alembic upgrade head` before starting `uvicorn` on every deploy —
+schema migrations are applied automatically, never as a separate manual
+step. Railway's healthcheck (`railway.json`'s `healthcheckPath`) polls
+root-level `GET /health`, not `GET /api/v1/admin/health` (the latter is
+now authenticated — see `app/auth/README.md`).
+
+### Configuration checklist
+
+- **Every setting in [`.env.production.example`](./.env.production.example)
+  marked REQUIRED must be set** — `app/config/validation.py`'s
+  `validate_settings_or_raise()` refuses to start the app in production
+  otherwise (a real `GEMMA_API_KEY`, `DATABASE_URL`, `SECRET_KEY`,
+  `CORS_ALLOWED_ORIGINS`, and `DEBUG=false`), listing every problem found
+  at once rather than failing repeatedly one fix at a time.
+- **Point `CHROMA_PERSIST_DIRECTORY`, `KNOWLEDGE_REPOSITORY_DIRECTORY`, and
+  `UPLOADS_DIRECTORY`** at a persistent volume — all three are plain
+  local-disk paths (ChromaDB's embedded persistent client; one JSON file
+  per CKO/upload), not external services, so they must survive container
+  restarts/redeploys.
+- **Set `SUPERADMIN_EMAIL`/`SUPERADMIN_PASSWORD`** once, before the first
+  deploy — see `app/auth/README.md` for how the bootstrap works. Safe to
+  leave both set across every future deploy.
 - **Warm the embedding model before serving traffic**, if first-request
   latency matters for your deployment: the embedding provider is
   constructed lazily (see `app/api/dependencies/tutor.py`) to keep the
   test suite and cold local dev fast; a production entrypoint can call
   `POST /api/v1/chat` once against itself right after startup (or extend
-  the lifespan handler) to pay that cost before accepting real traffic.
-- **Run with `DEBUG=false`, `ENVIRONMENT=production`** — disables
-  `/docs`/`/redoc`/`/openapi.json` and restricts CORS (see
-  `app/main.py::create_app`).
-- **Run multiple workers** (`uvicorn ... --workers N` or a process
-  manager) — every heavy dependency (LLM provider, embedding model,
-  Chroma client) is a per-process singleton; there's no shared in-memory
-  state that would break under multiple processes, since ChromaDB and the
-  Knowledge Repository are both disk-backed.
+  the lifespan handler) to pay that cost before accepting real traffic —
+  not currently wired in, disclosed as a known gap.
+- **`WEB_CONCURRENCY` workers** are started automatically by
+  `docker-entrypoint.sh` (`uvicorn ... --workers ${WEB_CONCURRENCY:-2}`) —
+  every heavy dependency (LLM provider, embedding model, Chroma client,
+  the rate limiter's in-memory counters) is a per-process resource; state
+  that matters across workers (users, refresh tokens, acquisition jobs,
+  CBT answer keys) is database-backed, not in-process memory, specifically
+  so it stays consistent under multiple workers. The rate limiter is the
+  one exception still worth knowing about: it's in-memory per worker, so
+  the *effective* ceiling under N workers is roughly N × the configured
+  limit — see `app/core/rate_limit.py`'s module docstring.
 - CI should run `pytest`, `ruff check .`, and `mypy app --strict` (see
-  below) — all three are green on the current codebase.
+  below).
 
 ---
 

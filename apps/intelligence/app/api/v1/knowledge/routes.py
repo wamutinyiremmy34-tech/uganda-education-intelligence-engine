@@ -19,10 +19,19 @@ GENERATED but fails its quality gate, is left at whatever state it
 reached; nothing here silently drops or hides a failure — see
 ``KnowledgeProcessResponseData.errors``/``warnings``.
 
+Every route above is gated to ``teacher``/``administrator``/
+``super_administrator`` (``require_minimum_role(UserRole.TEACHER)``) — this
+is the whole Knowledge Acquisition Platform's write/management surface,
+previously reachable by any unauthenticated caller (see the
+pre-implementation deployment audit). ``POST /upload`` is additionally
+rate-limited (``Settings.RATE_LIMIT_UPLOAD``) — the most expensive and
+storage-exhaustion-prone route in this router.
+
 Still contract-only stubs (see ``app/api/v1/_stubs.py``), unrelated to
 this milestone: GET /knowledge (listing published CKOs directly) and
 GET /knowledge/{id} (CKO detail by id) — reading *published* CKOs is a
-distinct concern from the acquisition pipeline that produces them.
+distinct, intentionally public concern from the acquisition pipeline that
+produces them, so these two stay unauthenticated.
 """
 
 from __future__ import annotations
@@ -30,13 +39,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 
 from app.acquisition.jobs.exceptions import JobNotFoundError
 from app.acquisition.models.models import AcquisitionJob
 from app.acquisition.services.acquisition_service import AcquisitionService
 from app.acquisition.upload.registry import BaseUploadRegistry
 from app.api.dependencies.acquisition import get_acquisition_service, get_upload_registry
+from app.api.dependencies.auth import require_minimum_role
 from app.api.v1._stubs import NOT_IMPLEMENTED_RESPONSES, not_implemented
 from app.api.v1.responses import PaginationResponse, SuccessResponse
 from app.api.v1.schemas.knowledge import (
@@ -51,6 +61,10 @@ from app.api.v1.schemas.knowledge import (
     KnowledgeStatisticsResponseData,
     KnowledgeUploadResponseData,
 )
+from app.auth.models.enums import UserRole
+from app.core.rate_limit import limiter, upload_limit
+
+_require_content_manager = Depends(require_minimum_role(UserRole.TEACHER))
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
@@ -86,8 +100,11 @@ def _resolve_stored_path(registry: BaseUploadRegistry, document_id: str) -> str:
     "/upload",
     response_model=SuccessResponse[KnowledgeUploadResponseData],
     summary="Upload a source curriculum document",
+    dependencies=[_require_content_manager],
 )
+@limiter.limit(upload_limit)
 async def upload(
+    request: Request,
     registry: Annotated[BaseUploadRegistry, Depends(get_upload_registry)],
     file: UploadFile = File(...),
 ) -> SuccessResponse[KnowledgeUploadResponseData]:
@@ -105,6 +122,7 @@ async def upload(
     "/process",
     response_model=SuccessResponse[KnowledgeProcessResponseData],
     summary="Process an uploaded document into Canonical Knowledge Objects",
+    dependencies=[_require_content_manager],
 )
 async def process(
     request: KnowledgeProcessRequest,
@@ -131,6 +149,7 @@ async def process(
     "/batch",
     response_model=SuccessResponse[KnowledgeBatchResponseData],
     summary="Process multiple previously uploaded documents as one batch",
+    dependencies=[_require_content_manager],
 )
 async def batch_process(
     request: KnowledgeBatchRequest,
@@ -149,6 +168,7 @@ async def batch_process(
     "/jobs",
     response_model=SuccessResponse[KnowledgeJobListResponseData],
     summary="List acquisition jobs",
+    dependencies=[_require_content_manager],
 )
 async def list_jobs(
     service: Annotated[AcquisitionService, Depends(get_acquisition_service)],
@@ -166,6 +186,7 @@ async def list_jobs(
     "/jobs/{id}",
     response_model=SuccessResponse[AcquisitionJobData],
     summary="Get one acquisition job's status/detail",
+    dependencies=[_require_content_manager],
 )
 async def get_job(
     id: str,
@@ -182,6 +203,7 @@ async def get_job(
     "/jobs/{id}/retry",
     response_model=SuccessResponse[AcquisitionJobData],
     summary="Retry a failed acquisition job",
+    dependencies=[_require_content_manager],
 )
 async def retry_job(
     id: str,
@@ -201,6 +223,7 @@ async def retry_job(
     "/statistics",
     response_model=SuccessResponse[KnowledgeStatisticsResponseData],
     summary="Aggregate Knowledge Acquisition Platform statistics",
+    dependencies=[_require_content_manager],
 )
 async def statistics(
     service: Annotated[AcquisitionService, Depends(get_acquisition_service)],

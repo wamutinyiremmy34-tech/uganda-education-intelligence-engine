@@ -7,11 +7,19 @@ Overrides ``get_acquisition_service``/``get_upload_registry`` with a fast,
 ``tmp_path``-backed pair — no real embedding model or ChromaDB load —
 matching ``test_cbt_endpoints.py``'s established dependency-override
 pattern for integration tests of real (non-stub) routes.
+
+Also overrides ``get_current_user`` with a fixed ``teacher`` account: every
+route in this router now requires ``teacher``/``administrator``/
+``super_administrator`` (see ``app/api/v1/knowledge/routes.py``) — this
+override satisfies that check the same way FastAPI's dependency-override
+mechanism satisfies any other dependency, without exercising the real JWT
+flow (that's ``tests/api/v1/test_auth_endpoints.py``'s job).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -20,8 +28,21 @@ from fastapi.testclient import TestClient
 from app.acquisition.services.acquisition_service import AcquisitionService
 from app.acquisition.upload.registry import FilesystemUploadRegistry
 from app.api.dependencies.acquisition import get_acquisition_service, get_upload_registry
+from app.api.dependencies.auth import get_current_user
+from app.auth.models.enums import UserRole
+from app.auth.schemas.user import User
 from app.config.settings import get_settings
 from app.main import create_app
+
+_TEST_TEACHER = User(
+    id="00000000-0000-0000-0000-000000000001",
+    email="teacher@example.com",
+    name="Test Teacher",
+    role=UserRole.TEACHER,
+    is_active=True,
+    created_at=datetime.now(tz=UTC),
+    updated_at=datetime.now(tz=UTC),
+)
 
 MATHEMATICS_SYLLABUS_TEXT = """\
 Mathematics Primary Five Syllabus
@@ -66,6 +87,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     acquisition_service = AcquisitionService()
     app.dependency_overrides[get_upload_registry] = lambda: upload_registry
     app.dependency_overrides[get_acquisition_service] = lambda: acquisition_service
+    app.dependency_overrides[get_current_user] = lambda: _TEST_TEACHER
 
     with TestClient(app) as test_client:
         yield test_client

@@ -7,7 +7,7 @@ Object embeds exactly one ``CKOMetadata`` block.
 """
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -124,7 +124,7 @@ class CKOMetadata(BaseModel):
                     seen.add(t)
                     result.append(t)
             return result
-        return v
+        return cast(list[str], v)
 
     @model_validator(mode="after")
     def _updated_not_before_created(self) -> "CKOMetadata":

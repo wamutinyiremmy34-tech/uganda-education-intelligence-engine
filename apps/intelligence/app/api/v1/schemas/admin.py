@@ -19,6 +19,7 @@ class HealthResponseData(BaseModel):
     status: str
     version: str
     environment: str
+    chroma_healthy: bool | None = Field(default=None, description="ChromaDB persist directory writable. Null when not checked by this endpoint.")
 
 
 class StatisticsResponseData(BaseModel):

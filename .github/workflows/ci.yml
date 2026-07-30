@@ -30,6 +30,16 @@ jobs:
         run: uv pip install --system -e ".[dev]"
 
       - name: Run tests (pytest)
+        env:
+          # Mirrors apps/intelligence/.env.test.example: an isolated
+          # in-memory database and rate limiting off, so the existing
+          # endpoint test suite (many sequential requests to /chat,
+          # /cbt/*, /knowledge/upload from the same test-runner IP) can't
+          # flake on 429s that have nothing to do with what's being tested.
+          ENVIRONMENT: test
+          DATABASE_URL: "sqlite:///:memory:"
+          SECRET_KEY: test-secret-key-not-for-production-use-only
+          RATE_LIMIT_ENABLED: "false"
         run: pytest
 
       - name: Run lint (ruff)

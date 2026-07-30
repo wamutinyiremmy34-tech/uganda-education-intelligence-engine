@@ -168,10 +168,6 @@ class TestDeserialisation:
 
     def test_enum_fields_deserialise_from_strings(self) -> None:
         """Verify StrEnum fields accept their string values on deserialisation."""
-        data = {
-            "status": "published",
-            "overall_difficulty": "apply",
-        }
         # partial validation — just checking enum coercion works
         assert CKOStatus("published") == CKOStatus.PUBLISHED
         assert DifficultyLevel("apply") == DifficultyLevel.APPLY
