@@ -38,7 +38,7 @@ from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-limiter = Limiter(key_func=get_remote_address, headers_enabled=True)
+limiter = Limiter(key_func=get_remote_address)
 
 
 def configure_limiter(*, enabled: bool) -> None:

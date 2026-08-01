@@ -5,11 +5,9 @@ import { GraduationCapIcon, MessageCircleIcon, SearchIcon, UploadCloudIcon } fro
 
 import { Button } from "@/components/ui/button";
 import { useUserStore } from "@/store/user-store";
-import { toFrontendRole } from "@/services/auth-service";
 
 export function QuickActions() {
-  const role = useUserStore((state) => state.user?.role);
-  const frontendRole = role ? toFrontendRole(role) : undefined;
+  const frontendRole = useUserStore((state) => state.frontendRole);
 
   return (
     <div className="flex flex-wrap gap-3">
@@ -31,7 +29,7 @@ export function QuickActions() {
           Search knowledge base
         </Link>
       </Button>
-      {frontendRole === "admin" ? (
+      {frontendRole() === "admin" ? (
         <Button variant="outline" asChild>
           <Link href="/admin">
             <UploadCloudIcon />

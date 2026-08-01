@@ -62,3 +62,7 @@ datasets/
 # and uploaded documents (see app/config/settings.py's *_DIRECTORY defaults)
 data/
 chroma_db/
+
+# Ad-hoc dev/debug test scripts and their output files
+test_*.py
+test_*.txt

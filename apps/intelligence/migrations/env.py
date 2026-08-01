@@ -6,6 +6,14 @@ than a hardcoded value in ``alembic.ini`` — the same migrations run against
 whatever ``DATABASE_URL`` is set to (production Postgres via the deploy
 environment; a real Postgres URL for a one-off manual dev run) without
 editing config in two places.
+
+URL normalisation
+-----------------
+Supabase and many other managed providers give a plain ``postgresql://`` or
+``postgres://`` URL.  SQLAlchemy 2.x + psycopg v3 need the
+``postgresql+psycopg://`` dialect prefix.  The same fix applied in
+``app.db.session.create_db_engine`` is applied here so Alembic migrations
+work with the raw URL from the environment without manual editing.
 """
 
 from __future__ import annotations
@@ -16,16 +24,28 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.config.settings import get_settings
-from app.db.models import Base  # noqa: F401 - imported for the side effect of registering every ORM model's table
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+
+def _normalize_url(url: str) -> str:
+    """Translate plain ``postgres[ql]://`` URLs to the psycopg v3 dialect."""
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+psycopg://", 1)
+    if url.startswith("postgresql://") and "+psycopg" not in url:
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
+
+
+# Import all ORM models so Alembic knows every table for autogenerate.
+from app.db.models import Base  # noqa: E402, F401
+
 target_metadata = Base.metadata
 
-config.set_main_option("sqlalchemy.url", get_settings().DATABASE_URL)
+config.set_main_option("sqlalchemy.url", _normalize_url(get_settings().DATABASE_URL))
 
 
 def run_migrations_offline() -> None:

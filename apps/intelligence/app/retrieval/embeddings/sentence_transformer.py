@@ -10,12 +10,27 @@ this is what distinguishes ``embed_text()`` (queries) from
 ``embed_documents()`` (passages) below. This is a documented property of
 the model itself (see the model card's "Usage" section), not an invented
 behaviour.
+
+Offline mode
+------------
+Once the model weights are cached locally (``~/.cache/huggingface/hub``),
+``local_files_only=True`` tells the Hugging Face hub client to skip all
+HTTP calls to check for updates. This reduces cold-start time on the first
+``/chat`` request from ~20 seconds (20+ HEAD requests to HuggingFace) to
+under 2 seconds. Set the environment variable
+``SENTENCE_TRANSFORMERS_FORCE_DOWNLOAD=1`` to bypass this and force a
+fresh download (e.g. after a model update).
 """
 
 from __future__ import annotations
 
+import os
+
 from app.retrieval.embeddings.base import BaseEmbeddingProvider
 from app.retrieval.models.models import EmbeddingResult
+from app.utils.logging import get_logger
+
+logger = get_logger(__name__)
 
 DEFAULT_MODEL_NAME = "BAAI/bge-small-en-v1.5"
 
@@ -39,14 +54,42 @@ class SentenceTransformerEmbeddingProvider(BaseEmbeddingProvider):
     def __init__(self, model_name: str = DEFAULT_MODEL_NAME, *, device: str | None = None) -> None:
         try:
             from sentence_transformers import SentenceTransformer
-        except ImportError as exc:  # pragma: no cover - exercised only if the optional dep is missing
+        except ImportError as exc:  # pragma: no cover
             raise ImportError(
                 "sentence-transformers is required for SentenceTransformerEmbeddingProvider "
                 "and should already be declared in this project's dependencies."
             ) from exc
 
         self._model_name = model_name
-        self._model = SentenceTransformer(model_name, device=device)
+
+        # Use locally cached weights when available to skip 20+ HuggingFace
+        # HTTP round-trips on every cold start. Falls back to downloading if
+        # the cache is missing (first ever run, or cache was cleared).
+        force_download = os.getenv("SENTENCE_TRANSFORMERS_FORCE_DOWNLOAD", "").strip() == "1"
+        local_files_only = not force_download
+
+        try:
+            self._model = SentenceTransformer(
+                model_name,
+                device=device,
+                local_files_only=local_files_only,
+            )
+            logger.info(
+                "embedding_provider.loaded",
+                model=model_name,
+                local_files_only=local_files_only,
+            )
+        except Exception:
+            if local_files_only:
+                # Cache miss — fall back to downloading from HuggingFace.
+                logger.info(
+                    "embedding_provider.cache_miss_downloading",
+                    model=model_name,
+                    message="Local cache not found — downloading from HuggingFace Hub",
+                )
+                self._model = SentenceTransformer(model_name, device=device, local_files_only=False)
+            else:
+                raise
 
     @property
     def model_name(self) -> str:

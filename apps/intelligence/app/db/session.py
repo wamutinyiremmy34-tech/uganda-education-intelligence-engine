@@ -22,8 +22,19 @@ from app.config.settings import Settings
 
 def create_db_engine(settings: Settings) -> Engine:
     """Build a new SQLAlchemy ``Engine`` for ``settings.DATABASE_URL``."""
-    is_sqlite = settings.DATABASE_URL.startswith("sqlite")
-    is_sqlite_memory = is_sqlite and ":memory:" in settings.DATABASE_URL
+    url = settings.DATABASE_URL
+    is_sqlite = url.startswith("sqlite")
+    is_sqlite_memory = is_sqlite and ":memory:" in url
+
+    # Supabase (and many other managed PostgreSQL providers) give a plain
+    # ``postgresql://`` URL. SQLAlchemy 2.x requires the dialect+driver
+    # suffix ``postgresql+psycopg://`` to use the psycopg v3 driver. Fix it
+    # automatically so neither the Railway env var nor the local .env file
+    # needs to be hand-edited.
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://") and "+psycopg" not in url:
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
 
     connect_args: dict[str, object] = {}
     engine_kwargs: dict[str, Any] = {"pool_pre_ping": True}
@@ -35,23 +46,10 @@ def create_db_engine(settings: Settings) -> Engine:
         connect_args["check_same_thread"] = False
 
     if is_sqlite_memory:
-        # SQLite's ":memory:" database is connection-scoped: by default,
-        # each new connection gets its own empty database, so a table
-        # created at startup (on one connection) would be invisible to a
-        # request handled on another (SQLAlchemy's default SQLite pooling
-        # is thread-scoped, and FastAPI's threadpool means different
-        # requests routinely land on different threads). StaticPool forces
-        # every checkout to reuse the exact same single connection, so the
-        # whole process shares one consistent in-memory database — this is
-        # what makes `sqlite:///:memory:` usable at all here (see
-        # .env.test.example / tests/conftest.py).
         engine_kwargs["poolclass"] = StaticPool
-        # pool_pre_ping is meaningless (and StaticPool doesn't support the
-        # ping/reconnect cycle it implies) for a single, never-recycled
-        # in-memory connection.
         engine_kwargs.pop("pool_pre_ping", None)
 
-    return create_engine(settings.DATABASE_URL, echo=settings.DATABASE_ECHO, connect_args=connect_args, **engine_kwargs)
+    return create_engine(url, echo=settings.DATABASE_ECHO, connect_args=connect_args, **engine_kwargs)
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

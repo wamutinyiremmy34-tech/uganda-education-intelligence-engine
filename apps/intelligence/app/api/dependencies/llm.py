@@ -6,14 +6,13 @@ Using FastAPI's ``Depends`` system ensures that:
   - Tests can override providers without touching production code.
   - The orchestrator always receives a fully initialised provider.
 
-Typical usage in a route::
-
-    @router.post("/generate")
-    async def generate(
-        request: GenerateIn,
-        orchestrator: AIOrchestrator = Depends(get_orchestrator),
-    ) -> GenerateOut:
-        ...
+Note: The ``get_orchestrator`` function below uses the engine-layer
+``AIOrchestrator`` (``app.engine.orchestrator``) — a capability dispatcher
+that calls an LLM directly. This is kept for backwards compatibility with
+any code that uses it via FastAPI DI. The newer, richer planning-layer
+orchestrator (``app.ai.orchestrator``) is wired in separately via
+``app.api.dependencies.tutor.get_ai_orchestrator``, which is what the
+real ``/chat`` and ``/cbt`` routes use.
 """
 
 from typing import Annotated

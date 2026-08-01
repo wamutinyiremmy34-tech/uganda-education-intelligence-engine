@@ -80,9 +80,9 @@ class Settings(BaseSettings):
     # ── LLM ───────────────────────────────────────────────────────────────────
     LLM_PROVIDER: LLMProvider = LLMProvider.GEMMA
     GEMMA_API_KEY: str = ""
-    GEMMA_MODEL: str = "gemma-2-9b-it"
+    GEMMA_MODEL: str = "gemini-2.0-flash"
     GEMMA_API_BASE_URL: str = "https://generativelanguage.googleapis.com"
-    GEMMA_TIMEOUT_SECONDS: float = 30.0
+    GEMMA_TIMEOUT_SECONDS: float = 60.0
     GEMMA_MAX_RETRIES: int = 3
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
@@ -218,7 +218,10 @@ class Settings(BaseSettings):
             problems.append(f"SECRET_KEY is shorter than {_MIN_SECRET_KEY_LENGTH} characters — too weak for production.")
 
         if not self.DATABASE_URL or self.DATABASE_URL.startswith("sqlite"):
-            problems.append("DATABASE_URL is not set to a real database — SQLite is a development-only default.")
+            problems.append(
+                "DATABASE_URL is not set to a real database — SQLite is a development-only default. "
+                "For Supabase PostgreSQL use: postgresql+psycopg://postgres:[password]@db.[ref].supabase.co:5432/postgres"
+            )
 
         if not self.GEMMA_API_KEY:
             problems.append(

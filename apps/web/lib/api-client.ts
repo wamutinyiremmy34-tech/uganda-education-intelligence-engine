@@ -92,7 +92,7 @@ export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
 
 const DEFAULT_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 500;
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 60_000; // 60s — first request cold-starts the embedding model (~8s) + LLM call
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

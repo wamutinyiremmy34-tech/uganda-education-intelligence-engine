@@ -75,7 +75,7 @@ class ChromaVectorStore(BaseVectorStore):
             ) from exc
 
         self._persist_directory = persist_path
-        self._client = chromadb.PersistentClient(path=str(persist_path))
+        self._client = chromadb.PersistentClient(path=str(persist_path).replace("\\", "/"))
 
         # ── Recovery / warm-start logging ─────────────────────────────────────
         # Log how many collections already exist so operators can confirm the

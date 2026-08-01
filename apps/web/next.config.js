@@ -1,15 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // ── Output ──────────────────────────────────────────────────────────────────
-  // "standalone" bundles only the files needed to run the app, which is what
-  // Vercel uses internally. Keeping it here makes local Docker builds and any
-  // self-hosted deployment mirrors the Vercel behaviour exactly.
   output: "standalone",
 
   // ── Security headers ────────────────────────────────────────────────────────
-  // Applied at the CDN/edge level by Vercel in addition to the backend's own
-  // SecurityHeadersMiddleware, so both the HTML shell and every API route are
-  // covered without depending on the other service being reachable.
   async headers() {
     return [
       {
@@ -28,17 +22,40 @@ const nextConfig = {
     ];
   },
 
+  // ── API proxy rewrites ───────────────────────────────────────────────────────
+  // In production on Vercel, all /api/* requests are proxied to the Railway
+  // backend. This means:
+  //   1. No CORS issues — the request comes from Vercel's servers, not the
+  //      browser directly.
+  //   2. NEXT_PUBLIC_API_BASE_URL can be set to /api/v1 (a relative path)
+  //      rather than a full Railway URL, which never changes between deploys.
+  //   3. Even if NEXT_PUBLIC_API_BASE_URL is misconfigured, auth will still
+  //      hit the correct backend via the rewrite.
+  //
+  // Set RAILWAY_BACKEND_URL in Vercel env vars to the Railway service URL,
+  // e.g. https://ueie-intelligence.up.railway.app
+  // In local dev this block is skipped (no RAILWAY_BACKEND_URL set).
+  async rewrites() {
+    const railwayUrl = process.env.RAILWAY_BACKEND_URL;
+    if (!railwayUrl) return [];
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${railwayUrl.replace(/\/+$/, "")}/api/:path*`,
+      },
+      {
+        source: "/health",
+        destination: `${railwayUrl.replace(/\/+$/, "")}/health`,
+      },
+    ];
+  },
+
   // ── Images ──────────────────────────────────────────────────────────────────
   images: {
-    // Add remote hostnames here if you serve images from an external CDN or
-    // the Railway backend. Empty by default — all images are local.
     remotePatterns: [],
   },
 
   // ── Build-time environment exposure ─────────────────────────────────────────
-  // NEXT_PUBLIC_* variables are inlined at build time. Explicit listing here
-  // documents the contract; Next.js picks them up automatically from the
-  // environment — this block is a no-op at runtime, purely documentation.
   env: {
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1",
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",

@@ -2,12 +2,29 @@
 app.api.v1 — the UEIE API v1 contract.
 
 Aggregates every v1 feature router under a single, versioned
-``/api/v1`` prefix. This package defines the *contract* only: request/
-response schemas, standard envelopes, and route registration — every
-route handler is a stub (see ``app/api/v1/_stubs.py``) except
-``GET /admin/health``. No LLM is called, no tutoring/CBT/marking logic
-exists, and no business logic runs anywhere in this package — see
-``README.md``.
+``/api/v1`` prefix.
+
+Real, working endpoints
+-----------------------
+- Auth:      POST /auth/register, /login, /refresh, /logout
+             GET  /auth/me
+             PATCH /auth/users/{id}/role
+- Chat:      POST /chat (tutor pipeline: Orchestrator → Retrieval → LLM)
+             POST /cbt/generate (curriculum-sourced assessment items)
+             POST /cbt/submit   (deterministic marking, no LLM)
+- Knowledge: POST /knowledge/upload, /process, /batch
+             GET  /knowledge/jobs, /jobs/{id}
+             POST /knowledge/jobs/{id}/retry
+             GET  /knowledge/statistics
+- Admin:     GET  /admin/health
+
+Stub endpoints (501 Not Implemented — contract only)
+----------------------------------------------------
+- POST /chat/stream, /questions, /revision, /lesson
+- POST /search, /search/semantic
+- POST /evaluation
+- GET  /knowledge (CKO listing), /knowledge/{id}
+- GET  /admin/statistics
 
 Usage (in ``app/main.py``)::
 

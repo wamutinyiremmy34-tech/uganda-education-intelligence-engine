@@ -67,8 +67,8 @@ export function apiRegister(
   name: string,
   email: string,
   password: string,
-): Promise<{ user: AuthUser }> {
-  return apiFetch<{ user: AuthUser }>("/auth/register", {
+): Promise<AuthUser> {
+  return apiFetch<AuthUser>("/auth/register", {
     method: "POST",
     body: { name, email, password },
   });
