@@ -27,6 +27,68 @@ export interface ErrorResponse {
   error: ErrorDetail;
 }
 
+// ── Tutor sub-models ───────────────────────────────────────────────────────
+//
+// These mirror the backend's CurriculumSourceData and TutorMetadata Pydantic
+// models (app/api/v1/schemas/chat.py).  Every field is required unless
+// explicitly marked optional — the backend always sends them.
+
+/**
+ * One curriculum chunk that was retrieved and used to ground the answer.
+ * Rendered in the TutorResponseCard "Curriculum Sources" panel.
+ * Mirrors backend CurriculumSourceData.
+ */
+export interface CurriculumSourceData {
+  /** Canonical Knowledge Object identifier. */
+  cko_id: string;
+  /** Subject area string, e.g. "biology". */
+  subject: string;
+  /** Topic name within the subject. */
+  topic: string;
+  /** Grade or year level, e.g. "S2". */
+  grade: string;
+  /** Cosine-similarity retrieval score (0–1). Higher = more relevant. */
+  score: number;
+  /** First ~200 characters of the matched curriculum content. */
+  text_preview: string;
+}
+
+/**
+ * Structured observability metadata about how a tutor response was produced.
+ * Mirrors backend TutorMetadata.  For developer/debug use only — not for
+ * end-user display.
+ */
+export interface TutorMetadata {
+  /** UUID for this request — use in bug reports and server-log correlation. */
+  request_id: string;
+  /** AI orchestrator intent — always "tutor" for the /chat endpoint. */
+  intent: string;
+  /** Skill that handled the request — always "tutor_skill". */
+  skill_name: string;
+  prompt_template_id: string | null;
+  /** Number of curriculum chunks retrieved from ChromaDB. 0 = empty knowledge store. */
+  retrieved_count: number;
+  /** CKO IDs used for RAG grounding — same items as the top-level `sources` list. */
+  source_cko_ids: string[];
+  /** LLM provider name, e.g. "huggingface". */
+  llm_provider: string;
+  /** Model name, e.g. "Qwen/Qwen3-8B-Instruct". */
+  llm_model: string;
+  llm_finish_reason: string | null;
+  prompt_tokens_estimated: number;
+  prompt_tokens_actual: number | null;
+  completion_tokens_actual: number | null;
+  /** First 500 chars of the prompt sent to the LLM — debug only. */
+  prompt_preview: string;
+  /** Evaluator rubric identifier, e.g. "tutor-response-v1". */
+  rubric_code: string;
+  /** Raw evaluator score (0–100). */
+  rubric_score: number;
+  /** True when the LLM returned valid structured JSON; false = plain-text fallback. */
+  response_is_structured: boolean;
+  session_id: string | null;
+}
+
 // ── Chat / Tutor (POST /api/v1/chat) ────────────────────────────────────────
 
 export interface ChatRequest {
@@ -40,14 +102,31 @@ export interface ChatRequest {
   curriculum_version_id?: string | null;
 }
 
+/**
+ * Complete tutor response from POST /api/v1/chat (and /questions, /revision).
+ * Mirrors backend ChatResponseData / QuestionResponseData / RevisionResponseData.
+ *
+ * The three fields `request_id`, `conversation_id`, and `sources` are
+ * promoted to the top level by the backend so the frontend can access them
+ * without drilling into `metadata`.
+ */
 export interface ChatResponseData {
+  /** Full answer in plain language — rendered via MarkdownRenderer. */
   answer: string;
   key_points: string[];
   examples: string[];
   practice_questions: string[];
   learning_outcomes: string[];
+  /** Evaluator confidence score (0–1). */
   confidence: number;
-  metadata: Record<string, unknown>;
+  /** UUID for this request — use for tracing. Mirrors metadata.request_id. */
+  request_id: string;
+  /** Echo of the request's conversation_id. null for single-turn endpoints. */
+  conversation_id: string | null;
+  /** Curriculum chunks used to ground the answer. Empty when no knowledge is indexed. */
+  sources: CurriculumSourceData[];
+  /** Structured observability — for developer tools, not end-user UI. */
+  metadata: TutorMetadata;
 }
 
 export interface ConversationTurn {

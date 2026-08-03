@@ -9,9 +9,12 @@ Real, working endpoints
 - Auth:      POST /auth/register, /login, /refresh, /logout
              GET  /auth/me
              PATCH /auth/users/{id}/role
-- Chat:      POST /chat (tutor pipeline: Orchestrator → Retrieval → LLM)
+- Chat:      POST /chat       (tutor pipeline: Orchestrator → Retrieval → LLM)
+             POST /questions  (single-turn Q&A, same pipeline, no conversation state)
+             POST /revision   (revision summary, same pipeline)
              POST /cbt/generate (curriculum-sourced assessment items)
              POST /cbt/submit   (deterministic marking, no LLM)
+- Search:    POST /search/semantic (embedding-based CKO search)
 - Knowledge: POST /knowledge/upload, /process, /batch
              GET  /knowledge/jobs, /jobs/{id}
              POST /knowledge/jobs/{id}/retry
@@ -20,8 +23,8 @@ Real, working endpoints
 
 Stub endpoints (501 Not Implemented — contract only)
 ----------------------------------------------------
-- POST /chat/stream, /questions, /revision, /lesson
-- POST /search, /search/semantic
+- POST /chat/stream, /lesson
+- POST /search (keyword/metadata search)
 - POST /evaluation
 - GET  /knowledge (CKO listing), /knowledge/{id}
 - GET  /admin/statistics

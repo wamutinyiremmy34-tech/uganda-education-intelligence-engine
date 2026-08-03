@@ -15,8 +15,6 @@ happens server-side, backed by the ``users``/``refresh_tokens`` tables.
 ``PATCH /auth/users/{id}/role``, gated to ``super_administrator`` only.
 """
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status

@@ -33,7 +33,6 @@ export function ApiClientProvider({ children }: { children: React.ReactNode }) {
       () => useUserStore.getState().accessToken,
       refreshSession,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken, refreshSession]);
 
   return <>{children}</>;

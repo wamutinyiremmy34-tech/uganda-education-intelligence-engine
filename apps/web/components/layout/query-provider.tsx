@@ -7,11 +7,21 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        // 30 s before data is considered stale — avoids refetching on every
+        // component mount during normal in-app navigation.
         staleTime: 30_000,
-        retry: 2,
+        // Retry once on transient failures (network hiccup, 502).
+        // Keeping this low prevents the knowledge page (501 stub) from
+        // firing 3 requests before showing the "not implemented" state.
+        retry: 1,
+        // Don't refetch just because the user switched tabs.
         refetchOnWindowFocus: false,
+        // Don't refetch when a component re-mounts during navigation
+        // if the data is still fresh.
+        refetchOnMount: false,
       },
       mutations: {
+        // Mutations never auto-retry — callers handle errors explicitly.
         retry: 0,
       },
     },

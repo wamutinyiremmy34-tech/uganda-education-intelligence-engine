@@ -111,7 +111,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info(
         "service.ready",
         provider=llm.provider_name(),
-        model=settings.GEMMA_MODEL,
+        model=settings.HF_MODEL if settings.LLM_PROVIDER == "huggingface" else settings.GEMMA_MODEL,
     )
 
     yield  # ← application runs here

@@ -2,15 +2,20 @@
 Request/response schemas for the v1 search endpoints: POST /search,
 POST /search/semantic.
 
-Contract only — no route in this package queries the Knowledge Repository
-or the Retrieval Layer; these shapes describe the eventual contract.
+Enum fields use ``normalise_str_enum`` so both ``"SCIENCE"`` and
+``"science"`` parse correctly — no case-sensitivity requirement on clients.
 """
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
 
+from pydantic import BaseModel, BeforeValidator, Field
+
+from app.api.v1.schemas._validators import normalise_str_enum
 from app.knowledge.schemas.enums import SubjectArea
+
+_SubjectArea = Annotated[SubjectArea, BeforeValidator(normalise_str_enum)]
 
 
 class SearchRequest(BaseModel):
@@ -19,18 +24,27 @@ class SearchRequest(BaseModel):
     model_config = {"str_strip_whitespace": True}
 
     query: str = Field(..., min_length=1)
-    subject_area: SubjectArea | None = Field(default=None)
+    subject_area: _SubjectArea | None = Field(default=None)
     topic_code: str | None = Field(default=None)
     top_k: int = Field(default=10, ge=1, le=100)
 
 
-class SemanticSearchRequest(SearchRequest):
+class SemanticSearchRequest(BaseModel):
     """
-    Same shape as ``SearchRequest`` today. Kept as its own model since a
-    real semantic-search implementation (backed by the Retrieval Layer)
-    may eventually need embedding-specific parameters without changing the
-    plain keyword-search contract.
+    Semantic (embedding-based) curriculum search.
+
+    Same fields as ``SearchRequest``. Kept as its own model so a real
+    semantic implementation can add embedding-specific parameters
+    (e.g. similarity threshold) without changing the plain keyword-search
+    contract.
     """
+
+    model_config = {"str_strip_whitespace": True}
+
+    query: str = Field(..., min_length=1)
+    subject_area: _SubjectArea | None = Field(default=None)
+    topic_code: str | None = Field(default=None)
+    top_k: int = Field(default=10, ge=1, le=100)
 
 
 class SearchResultItem(BaseModel):
@@ -42,7 +56,7 @@ class SearchResultItem(BaseModel):
 
 
 class SearchResponseData(BaseModel):
-    """What a completed search will eventually return."""
+    """What a completed search returns."""
 
     query: str
     results: list[SearchResultItem] = Field(default_factory=list)

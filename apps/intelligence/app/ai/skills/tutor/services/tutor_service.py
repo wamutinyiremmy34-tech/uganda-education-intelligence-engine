@@ -108,13 +108,35 @@ class TutorService:
                 "intent": plan.intent.value,
                 "skill_name": plan.skill_name,
                 "prompt_template_id": plan.prompt_template_id,
+                # Retrieval debug: IDs, scores, and a text preview for each retrieved chunk.
                 "source_cko_ids": [item.cko.cko_id for item in retrieved_items],
+                "retrieved_chunks": [
+                    {
+                        "cko_id": item.cko.cko_id,
+                        "rank": item.rank,
+                        "score": round(item.score, 4),
+                        "subject": item.cko.subject.subject_area.value,
+                        "topic": item.cko.topic.name,
+                        "grade": item.cko.subject.education_level.grade_or_year,
+                        "text_preview": item.cko.to_retrieval_text()[:200],
+                    }
+                    for item in retrieved_items
+                ],
+                "retrieved_count": len(retrieved_items),
+                # LLM debug.
                 "llm_provider": llm_response.provider,
                 "llm_model": llm_response.model,
+                "llm_finish_reason": llm_response.finish_reason,
+                "prompt_tokens_actual": llm_response.prompt_tokens,
+                "completion_tokens_actual": llm_response.completion_tokens,
+                # Prompt debug: first 500 chars is enough to verify structure in tests/logs.
+                "prompt_tokens_estimated": prompt_tokens_estimated,
+                "prompt_preview": prompt_text[:500],
+                # Response quality.
                 "rubric_code": rubric_score.rubric_code,
                 "rubric_score": rubric_score.overall_score,
                 "response_is_structured": parsed.is_structured,
-                "prompt_tokens_estimated": prompt_tokens_estimated,
+                # Session linkage.
                 "session_id": session.session_id if session is not None else None,
             },
         )
@@ -125,6 +147,9 @@ class TutorService:
             intent=plan.intent,
             confidence=response.confidence,
             source_cko_count=len(retrieved_items),
+            retrieved_scores=[round(item.score, 4) for item in retrieved_items],
+            response_is_structured=parsed.is_structured,
+            rubric_score=rubric_score.overall_score,
             prompt_tokens_estimated=prompt_tokens_estimated,
         )
         return response

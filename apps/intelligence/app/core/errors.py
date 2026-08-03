@@ -75,18 +75,35 @@ async def validation_exception_handler(
     ``exc.errors()`` is Pydantic's structured error list (field location,
     message, error type) — returned verbatim under ``details`` so callers can
     build field-level UI feedback without re-parsing a plain-text message.
+
+    The ``ctx`` sub-dict may contain raw exception objects (e.g. the
+    ``ValueError`` raised by a ``@field_validator``) which Pydantic cannot
+    JSON-serialize when ``model_dump(mode='json')`` is called later.  We
+    convert any non-serializable value in ``ctx`` to its string representation
+    so the error envelope is always valid JSON.
     """
+    raw_errors = exc.errors()
+    safe_errors = []
+    for error in raw_errors:
+        if "ctx" in error:
+            safe_ctx = {
+                k: str(v) if not isinstance(v, (str, int, float, bool, type(None))) else v
+                for k, v in error["ctx"].items()
+            }
+            error = {**error, "ctx": safe_ctx}
+        safe_errors.append(error)
+
     logger.warning(
         "http.validation_error",
         path=request.url.path,
         method=request.method,
-        errors=exc.errors(),
+        errors=safe_errors,
     )
     return _error_response(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         code="validation_error",
         message="Request validation failed.",
-        details=exc.errors(),
+        details=safe_errors,
     )
 
 

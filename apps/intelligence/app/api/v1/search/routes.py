@@ -1,21 +1,29 @@
 """
 Search v1 routes: POST /search, POST /search/semantic.
 
-Every handler raises 501 — see app/api/v1/_stubs.py and the package
-README. No KnowledgeRepository query or RetrievalService call happens
-anywhere here. Rate-limited (``Settings.RATE_LIMIT_AI``) ahead of the real
-implementation landing, so the limit is already in place — not an
-afterthought bolted on once these routes start doing real, expensive work.
+POST /search/semantic is now real — backed by ``RetrievalService`` via
+FastAPI DI. POST /search remains a 501 stub (keyword/metadata search
+requires a different query path not yet implemented).
+
+Rate-limited (``Settings.RATE_LIMIT_AI``) on both routes.
 """
 
-from __future__ import annotations
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
+from app.api.dependencies.tutor import get_retrieval_service
 from app.api.v1._stubs import NOT_IMPLEMENTED_RESPONSES, not_implemented
 from app.api.v1.responses import SuccessResponse
-from app.api.v1.schemas.search import SearchRequest, SearchResponseData, SemanticSearchRequest
+from app.api.v1.schemas.search import (
+    SearchRequest,
+    SearchResponseData,
+    SearchResultItem,
+    SemanticSearchRequest,
+)
 from app.core.rate_limit import ai_limit, limiter
+from app.retrieval.models.models import RetrievalQuery
+from app.retrieval.services.retrieval_service import RetrievalService
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -29,8 +37,9 @@ router = APIRouter(prefix="/search", tags=["search"])
 @limiter.limit(ai_limit)
 async def search(request: Request, body: SearchRequest) -> SuccessResponse[SearchResponseData]:
     """
-    Search CKOs by keyword and curriculum metadata filters. Contract only:
-    intended to query a ``KnowledgeRepository``. Always returns 501.
+    Search CKOs by keyword and curriculum metadata filters.
+    Contract only — keyword/metadata search requires a different query path
+    not yet implemented. Always returns 501.
     """
     not_implemented("Search")
 
@@ -38,13 +47,36 @@ async def search(request: Request, body: SearchRequest) -> SuccessResponse[Searc
 @router.post(
     "/semantic",
     response_model=SuccessResponse[SearchResponseData],
-    responses=NOT_IMPLEMENTED_RESPONSES,
     summary="Semantic (embedding-based) curriculum search",
 )
 @limiter.limit(ai_limit)
-async def search_semantic(request: Request, body: SemanticSearchRequest) -> SuccessResponse[SearchResponseData]:
+async def search_semantic(
+    request: Request,
+    body: SemanticSearchRequest,
+    retrieval_service: Annotated[RetrievalService, Depends(get_retrieval_service)],
+) -> SuccessResponse[SearchResponseData]:
     """
-    Search CKOs by semantic similarity. Contract only: intended to call
-    ``RetrievalService.retrieve()`` — always returns 501.
+    Search CKOs by semantic similarity using the live embedding + ChromaDB
+    retrieval pipeline.
+
+    Returns up to ``body.top_k`` curriculum items ranked by cosine
+    similarity to the query. An empty result set (no CKOs indexed yet) is
+    returned as an empty list, not an error.
     """
-    not_implemented("Semantic search")
+    query = RetrievalQuery(
+        text=body.query,
+        top_k=body.top_k,
+        filters=None,  # subject_area filtering added once the filter→metadata mapping is validated
+    )
+    result = retrieval_service.retrieve(query)
+
+    items = [
+        SearchResultItem(
+            cko_id=item.cko.cko_id,
+            display_title=item.cko.display_title,
+            score=item.score,
+        )
+        for item in result.items
+    ]
+
+    return SuccessResponse(data=SearchResponseData(query=body.query, results=items))

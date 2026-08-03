@@ -37,6 +37,15 @@ export default [
       },
     },
   },
+  // next.config.js runs in Node.js — give it process, __dirname, etc.
+  {
+    files: ["next.config.js", "postcss.config.mjs", "vitest.config.ts", "vitest.setup.ts"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
   {
     plugins: {
       "@next/next": pluginNext,

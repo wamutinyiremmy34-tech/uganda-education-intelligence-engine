@@ -20,8 +20,6 @@ gate is added now even though the endpoint itself is still a stub, rather
 than deferring auth to whenever the real implementation lands.
 """
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request

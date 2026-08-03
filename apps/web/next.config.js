@@ -3,6 +3,33 @@ const nextConfig = {
   // ── Output ──────────────────────────────────────────────────────────────────
   output: "standalone",
 
+  // ── Filesystem performance ───────────────────────────────────────────────────
+  // Set NEXT_DIST_DIR in .env.local to a short path (e.g. C:/ueie-next-cache)
+  // to redirect the build cache and eliminate the "slow filesystem" warning.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+
+  // ── Compiler performance ─────────────────────────────────────────────────────
+  // Remove console.log/debug calls in production builds — keeps bundle smaller
+  // and avoids leaking debug info to end users.
+  compiler: {
+    removeConsole: process.env.NODE_ENV === "production"
+      ? { exclude: ["error", "warn"] }
+      : false,
+  },
+
+  // ── Package import optimisation ──────────────────────────────────────────────
+  // Tree-shake icon libraries so only the icons actually imported are bundled.
+  // Without this, lucide-react includes every icon (~1 MB) in the chunk.
+  optimizePackageImports: [
+    "lucide-react",
+    "@radix-ui/react-avatar",
+    "@radix-ui/react-dropdown-menu",
+    "@radix-ui/react-select",
+    "@radix-ui/react-dialog",
+    "@radix-ui/react-tabs",
+    "framer-motion",
+  ],
+
   // ── Security headers ────────────────────────────────────────────────────────
   async headers() {
     return [

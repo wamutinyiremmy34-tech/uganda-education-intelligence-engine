@@ -30,6 +30,7 @@ from app.config.settings import get_settings
 @pytest.fixture(autouse=True, scope="session")
 def _test_environment_defaults() -> None:
     os.environ.setdefault("ENVIRONMENT", "test")
+    os.environ.setdefault("LLM_PROVIDER", "gemma")
     os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
     os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production-use-only")
     # Many existing endpoint tests make several sequential requests to the

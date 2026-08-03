@@ -53,13 +53,27 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details: unknown;
+  /**
+   * Seconds to wait before retrying, parsed from the `Retry-After` response
+   * header.  Present only for 429 responses that include the header; null
+   * otherwise.  The UI should use this to drive a countdown rather than
+   * retrying blindly.
+   */
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, code: string, message: string, details: unknown = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: unknown = null,
+    retryAfterSeconds: number | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   /** True for errors worth retrying (network failure, timeout, 502/503/504). */
@@ -69,6 +83,11 @@ export class ApiError extends Error {
 
   get isUnauthorized(): boolean {
     return this.status === 401;
+  }
+
+  /** True when the server has returned 429 Too Many Requests. */
+  get isRateLimited(): boolean {
+    return this.status === 429;
   }
 }
 
@@ -200,6 +219,8 @@ async function executeWithRetry<T>(
           await sleep(retryDelayMs * 2 ** attempt);
           continue;
         }
+        // 429 — rate limited.  Do not retry automatically; surface immediately
+        // so the caller can show a countdown and respect Retry-After.
         throw error;
       }
 
@@ -230,6 +251,12 @@ async function executeWithRetry<T>(
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
+  // Parse Retry-After (present on 429 responses) before reading the body,
+  // since the body read is fallible.
+  const retryAfterRaw = response.headers.get("Retry-After");
+  const retryAfterSeconds =
+    retryAfterRaw !== null ? (Number.isFinite(Number(retryAfterRaw)) ? Number(retryAfterRaw) : 60) : null;
+
   try {
     const payload = (await response.json()) as ErrorResponse;
     return new ApiError(
@@ -237,12 +264,15 @@ async function toApiError(response: Response): Promise<ApiError> {
       payload.error.code,
       payload.error.message,
       payload.error.details,
+      retryAfterSeconds,
     );
   } catch {
     return new ApiError(
       response.status,
       `http_${response.status}`,
       response.statusText || "Request failed.",
+      null,
+      retryAfterSeconds,
     );
   }
 }

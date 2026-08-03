@@ -8,9 +8,14 @@ implementation yet either).
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
 
+from pydantic import BaseModel, BeforeValidator, Field
+
+from app.api.v1.schemas._validators import normalise_str_enum
 from app.knowledge.schemas.enums import SubjectArea
+
+_SubjectArea = Annotated[SubjectArea, BeforeValidator(normalise_str_enum)]
 
 
 class EvaluationRequest(BaseModel):
@@ -20,7 +25,7 @@ class EvaluationRequest(BaseModel):
 
     response_text: str = Field(..., min_length=1)
     rubric_code: str | None = Field(default=None)
-    subject_area: SubjectArea | None = Field(default=None)
+    subject_area: _SubjectArea | None = Field(default=None)
     source_cko_ids: list[str] = Field(default_factory=list)
 
 

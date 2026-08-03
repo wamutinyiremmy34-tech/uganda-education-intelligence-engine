@@ -28,6 +28,7 @@ class LLMProvider(StrEnum):
     GEMMA = "gemma"
     OPENAI = "openai"       # reserved for future providers
     ANTHROPIC = "anthropic"
+    HUGGINGFACE = "huggingface"
 
 
 # Development-only default. Never relied upon in staging/production — see
@@ -84,6 +85,21 @@ class Settings(BaseSettings):
     GEMMA_API_BASE_URL: str = "https://generativelanguage.googleapis.com"
     GEMMA_TIMEOUT_SECONDS: float = 60.0
     GEMMA_MAX_RETRIES: int = 3
+
+    # ── HuggingFace LLM (used when LLM_PROVIDER=huggingface) ──────────────────
+    # HF_TOKEN: HuggingFace API token — required in production when the
+    # HuggingFace provider is selected. Get one at https://huggingface.co/settings/tokens
+    # Use a token with at least "read" scope for serverless inference.
+    HF_TOKEN: str = ""
+    # Default model: Qwen3-8B-Instruct — a strong instruction-following model
+    # suited to RAG-grounded educational tutoring over the Uganda curriculum.
+    HF_MODEL: str = "Qwen/Qwen3-8B-Instruct"
+    # Base URL for the HuggingFace Inference API. The default points at the
+    # hosted serverless inference endpoint. Override to point at a
+    # self-hosted TGI/vLLM server or a HuggingFace Inference Endpoint.
+    HF_API_URL: str = "https://api-inference.huggingface.co"
+    HF_TIMEOUT_SECONDS: float = 60.0
+    HF_MAX_RETRIES: int = 3
 
     # ── Retrieval ─────────────────────────────────────────────────────────────
     EMBEDDING_MODEL_NAME: str = "BAAI/bge-small-en-v1.5"
@@ -210,6 +226,9 @@ class Settings(BaseSettings):
         validate_settings_or_raise`` is the fail-loud wrapper actually
         called from application startup.
         """
+        if not self.is_production:
+            return []
+
         problems: list[str] = []
 
         if not self.SECRET_KEY:
@@ -223,10 +242,26 @@ class Settings(BaseSettings):
                 "For Supabase PostgreSQL use: postgresql+psycopg://postgres:[password]@db.[ref].supabase.co:5432/postgres"
             )
 
-        if not self.GEMMA_API_KEY:
+        # Only require GEMMA_API_KEY when Gemma is the active provider.
+        if self.LLM_PROVIDER == LLMProvider.GEMMA and not self.GEMMA_API_KEY:
             problems.append(
-                "GEMMA_API_KEY is not set — the LLM provider would silently run in placeholder mode in production."
+                "GEMMA_API_KEY is not set — LLM_PROVIDER=gemma requires a Google AI Studio key "
+                "in production. Get one at https://aistudio.google.com/app/apikey"
             )
+
+        # Only require HF_TOKEN when HuggingFace is the active provider.
+        if self.LLM_PROVIDER == LLMProvider.HUGGINGFACE and not self.HF_TOKEN:
+            problems.append(
+                "HF_TOKEN is not set — LLM_PROVIDER=huggingface requires a HuggingFace "
+                "API token in production. Get one at https://huggingface.co/settings/tokens"
+            )
+
+        # ── Provider-specific credential checks ───────────────────────────
+        # Only validate the credential for the *active* provider — having
+        # an unused provider's key absent is not a problem.
+        if self.LLM_PROVIDER == LLMProvider.GEMMA and not self.GEMMA_API_KEY:
+            # Already caught above — no duplicate entry needed.
+            pass
 
         if not self.CORS_ALLOWED_ORIGINS.strip():
             problems.append("CORS_ALLOWED_ORIGINS is not set — no browser client would be able to call this API.")

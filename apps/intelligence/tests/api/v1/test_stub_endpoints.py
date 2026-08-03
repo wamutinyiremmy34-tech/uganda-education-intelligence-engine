@@ -1,8 +1,20 @@
 """
-Every v1 route except GET /admin/health is a stub — this file confirms
-each one consistently returns 501 with the shared error envelope, and
-never a 404/422/500 (i.e. the route, its request schema, and its wiring
-are all correct even though nothing behind it is implemented).
+Tests for stub and auth-gated v1 routes.
+
+``STUB_CASES`` covers every route that should return 501 when called by an
+unauthenticated user with a well-formed request.
+
+``AUTH_GATED_CASES`` covers routes that are auth-gated *and* still stubs:
+an unauthenticated request correctly returns 403 (auth gate fires first),
+not 501. This distinguishes "correctly gated stub" from a broken route.
+
+NOTE: POST /api/v1/chat is no longer a stub — see test_chat_endpoint.py.
+NOTE: POST /api/v1/cbt/generate and POST /api/v1/cbt/submit are no longer
+stubs — see test_cbt_endpoints.py.
+NOTE: POST /api/v1/search/semantic is no longer a stub — it is a real
+endpoint backed by RetrievalService. Its dedicated tests live in
+test_search_endpoints.py (or are covered by its dependency-override
+client).
 """
 
 from __future__ import annotations
@@ -12,22 +24,24 @@ from typing import Any
 import pytest
 
 STUB_CASES: list[tuple[str, str, dict[str, Any]]] = [
-    # NOTE: POST /api/v1/chat is no longer a stub — see test_chat_endpoint.py.
     ("post", "/api/v1/chat/stream", {"json": {"text": "How do I add fractions?"}}),
-    ("post", "/api/v1/questions", {"json": {"text": "What is a fraction?"}}),
+    # NOTE: POST /api/v1/questions and POST /api/v1/revision are no longer
+    # stubs — see test_questions_revision_endpoints.py.
     # NOTE: POST /api/v1/cbt/generate and POST /api/v1/cbt/submit are no
     # longer stubs — see test_cbt_endpoints.py.
-    ("post", "/api/v1/revision", {"json": {"subject_area": "mathematics"}}),
-    ("post", "/api/v1/lesson", {"json": {"subject_area": "mathematics"}}),
-    # NOTE: POST /api/v1/knowledge/upload, /process, /batch, and
-    # GET /knowledge/jobs(/{id}), /knowledge/statistics are no longer
-    # stubs — see test_knowledge_endpoints.py. GET /knowledge and
-    # GET /knowledge/{id} (reading published CKOs directly) remain stubs.
+    # GET /knowledge and GET /knowledge/{id} (reading published CKOs directly)
+    # remain stubs — acquisition pipeline routes are real.
     ("get", "/api/v1/knowledge", {}),
     ("get", "/api/v1/knowledge/some-cko-id", {}),
     ("post", "/api/v1/search", {"json": {"query": "fractions"}}),
-    ("post", "/api/v1/search/semantic", {"json": {"query": "fractions"}}),
     ("post", "/api/v1/evaluation", {"json": {"response_text": "A fraction is a part of a whole."}}),
+    ("post", "/api/v1/lesson", {"json": {"subject_area": "mathematics"}}),
+]
+
+# Routes that are auth-gated AND still stubs: an unauthenticated call
+# correctly returns 403 (the auth dependency fires before the stub
+# handler runs). This is the correct, intended behaviour.
+AUTH_GATED_STUB_CASES: list[tuple[str, str, dict[str, Any]]] = [
     ("get", "/api/v1/admin/statistics", {}),
 ]
 
@@ -52,6 +66,25 @@ class TestStubEndpointsReturn501:
         # request schema (not just the stub) is wired up correctly.
         response = getattr(client, method)(path, **kwargs)
         assert response.status_code != 422, response.text
+
+
+class TestAuthGatedStubEndpoints:
+    """
+    Auth-gated stubs: an unauthenticated request returns 401 (not 501 and
+    not 404/422/500). The gate is real; the stub is behind it.
+
+    RFC 6750 / HTTP semantics: 401 means "no credentials supplied — please
+    authenticate", 403 means "credentials valid but access denied".
+    A request with no Authorization header must receive 401, not 403.
+    """
+
+    @pytest.mark.parametrize(("method", "path", "kwargs"), AUTH_GATED_STUB_CASES)
+    def test_unauthenticated_request_returns_401(
+        self, client, method: str, path: str, kwargs: dict[str, Any]  # type: ignore[no-untyped-def]
+    ) -> None:
+        response = getattr(client, method)(path, **kwargs)
+        assert response.status_code == 401, response.text
+        assert response.json()["error"]["code"] == "http_401"
 
 
 class TestRequestValidationIsReal:

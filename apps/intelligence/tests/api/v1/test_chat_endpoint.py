@@ -82,12 +82,22 @@ class TestChatEndpointSuccess:
             "/api/v1/chat", json={"text": "What is photosynthesis?", "subject_area": "science"}
         )
 
-        metadata = response.json()["data"]["metadata"]
+        data = response.json()["data"]
+        # Top-level fields (promoted from metadata for frontend convenience)
+        assert data["request_id"]  # non-empty UUID string
+        assert data["conversation_id"] is None  # no conversation_id in request
+        assert isinstance(data["sources"], list)  # may be empty in fake-retrieval tests
+
+        # Typed metadata object (no longer dict[str,Any])
+        metadata = data["metadata"]
         assert metadata["intent"] == "tutor"
         assert metadata["skill_name"] == "tutor_skill"
         assert metadata["llm_provider"] == "fake"
         assert metadata["response_is_structured"] is True
         assert metadata["prompt_tokens_estimated"] > 0
+        assert "retrieved_count" in metadata
+        assert "rubric_code" in metadata
+        assert "rubric_score" in metadata
 
     def test_accepts_full_curriculum_scoping_fields(self, client: TestClient) -> None:
         response = client.post(

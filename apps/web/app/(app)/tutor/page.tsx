@@ -75,6 +75,22 @@ function TutorContent() {
 
     sendMessage.mutate(buildRequest(text), {
       onSuccess: (response) => {
+        // PHASE 4 — Development-only pipeline diagnostics.
+        // Never exposes data to end users — console only, stripped in
+        // production builds by tree-shaking (process.env is inlined at
+        // build time; the `if` branch is removed when NODE_ENV=production).
+        if (process.env.NODE_ENV !== "production") {
+          console.debug("[UEIE tutor]", {
+            request_id: response.request_id,
+            conversation_id: response.conversation_id,
+            confidence: response.confidence,
+            retrieved_count: response.metadata.retrieved_count,
+            llm_provider: response.metadata.llm_provider,
+            llm_model: response.metadata.llm_model,
+            rubric_score: response.metadata.rubric_score,
+            response_is_structured: response.metadata.response_is_structured,
+          });
+        }
         updateTurn(tutorTurnId, { response, isError: false });
       },
       onError: (error) => {
@@ -94,7 +110,16 @@ function TutorContent() {
 
     updateTurn(tutorTurnId, { isError: false, text: "" });
     sendMessage.mutate(buildRequest(precedingStudentTurn.text), {
-      onSuccess: (response) => updateTurn(tutorTurnId, { response, isError: false }),
+      onSuccess: (response) => {
+        if (process.env.NODE_ENV !== "production") {
+          console.debug("[UEIE tutor retry]", {
+            request_id: response.request_id,
+            confidence: response.confidence,
+            retrieved_count: response.metadata.retrieved_count,
+          });
+        }
+        updateTurn(tutorTurnId, { response, isError: false });
+      },
       onError: (error) => {
         showErrorToast(error, { title: "The tutor couldn't answer that" });
         updateTurn(tutorTurnId, { isError: true, text: "Something went wrong answering that question." });

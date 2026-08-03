@@ -22,6 +22,7 @@ from fastapi import Depends
 from app.config.settings import LLMProvider, Settings, get_settings
 from app.engine.llm.base import BaseLLM
 from app.engine.llm.gemma import GemmaProvider
+from app.engine.llm.huggingface import HuggingFaceProvider
 from app.engine.orchestrator.orchestrator import AIOrchestrator
 from app.utils.logging import get_logger
 
@@ -45,10 +46,18 @@ def create_llm_provider(settings: Settings) -> BaseLLM:
         case LLMProvider.GEMMA:
             logger.info("llm_dependency.provider_selected", provider="gemma")
             return GemmaProvider(settings=settings)
+        case LLMProvider.HUGGINGFACE:
+            logger.info(
+                "llm_dependency.provider_selected",
+                provider="huggingface",
+                model=settings.HF_MODEL,
+            )
+            return HuggingFaceProvider(settings=settings)
         case _:
             raise ValueError(
                 f"Unsupported LLM provider: '{settings.LLM_PROVIDER}'. "
-                "Add a case branch in app/api/dependencies/llm.py"
+                "Supported values: gemma, huggingface. "
+                "Add a case branch in app/api/dependencies/llm.py for others."
             )
 
 

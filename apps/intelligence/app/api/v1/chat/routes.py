@@ -1,31 +1,18 @@
 """
-Chat/tutoring-adjacent v1 routes: POST /chat (real), POST /chat/stream,
-POST /questions, POST /cbt/generate (real), POST /cbt/submit (real),
-POST /revision, POST /lesson (still stubs — see app/api/v1/_stubs.py and
-the package README).
+Chat/tutoring-adjacent v1 routes.
 
-POST /chat builds a ``TutorRequest`` from the incoming ``ChatRequest`` and
-calls the real ``TutorService`` (DI-wired in ``app.api.dependencies.
-tutor``) — which in turn drives the AI Orchestrator, Retrieval, the
-Prompt Engine, and the configured LLM provider. See
-``app/ai/skills/tutor/README.md`` for that flow in full.
+Real endpoints
+--------------
+POST /chat          — full tutor pipeline (Orchestrator → Retrieval → LLM)
+POST /questions     — single-turn Q&A via TutorService (no conversation state)
+POST /revision      — revision summary via TutorService
+POST /cbt/generate  — curriculum-sourced assessment generation
+POST /cbt/submit    — deterministic CBT marking
 
-POST /cbt/generate and POST /cbt/submit call the real ``CBTService``
-(DI-wired in ``app.api.dependencies.cbt``) — see
-``app/ai/skills/cbt/README.md`` for why CBT generation/marking never
-calls an LLM.
-
-``POST /chat``, ``POST /cbt/generate``, and ``POST /cbt/submit`` are
-rate-limited (``Settings.RATE_LIMIT_AI``) — these are the routes that
-actually call the (metered) Gemma Cloud API or run the retrieval/embedding
-pipeline, per the pre-implementation deployment audit's "no rate limiting
-anywhere" finding. Deliberately left unauthenticated (no ``require_roles``
-gate) — these are the core student-facing product surface, not a
-privileged operation; see ``app/auth/README.md`` for the roles that *are*
-gated.
+Stubs (501)
+-----------
+POST /chat/stream, POST /lesson — contract only, not yet implemented.
 """
-
-from __future__ import annotations
 
 from typing import Annotated
 
@@ -38,7 +25,7 @@ from app.ai.skills.cbt.services.exceptions import (
     CBTNotFoundError,
     CBTRetrievalError,
 )
-from app.ai.skills.tutor.models.models import TutorRequest
+from app.ai.skills.tutor.models.models import TutorRequest, TutorResponse
 from app.ai.skills.tutor.services.exceptions import (
     TutorLLMError,
     TutorPromptValidationError,
@@ -60,17 +47,73 @@ from app.api.v1.schemas.chat import (
     ChatRequest,
     ChatResponseData,
     ChatStreamRequest,
+    CurriculumSourceData,
     LessonRequest,
     LessonResponseData,
     QuestionRequest,
     QuestionResponseData,
     RevisionRequest,
     RevisionResponseData,
+    TutorMetadata,
 )
 from app.core.rate_limit import ai_limit, limiter
 
 router = APIRouter(tags=["chat"])
 
+
+# ── Private helpers ────────────────────────────────────────────────────────────
+
+def _build_sources(raw_meta: dict) -> list[CurriculumSourceData]:
+    """
+    Extract the ``retrieved_chunks`` list from *raw_meta* and convert it
+    to typed ``CurriculumSourceData`` objects.
+
+    Uses the richer ``retrieved_chunks`` list (added during the RAG
+    hardening phase) which carries per-chunk subject/topic/grade/score.
+    Falls back gracefully to an empty list when the key is absent (e.g.
+    in tests that don't seed the knowledge store).
+    """
+    return [
+        CurriculumSourceData(
+            cko_id=chunk["cko_id"],
+            subject=chunk.get("subject", ""),
+            topic=chunk.get("topic", ""),
+            grade=chunk.get("grade", ""),
+            score=chunk.get("score", 0.0),
+            text_preview=chunk.get("text_preview", ""),
+        )
+        for chunk in raw_meta.get("retrieved_chunks", [])
+    ]
+
+
+def _build_metadata(raw_meta: dict) -> TutorMetadata:
+    """
+    Convert the raw ``TutorResponse.metadata`` dict into a typed
+    ``TutorMetadata`` model so the OpenAPI schema is fully specified and
+    the frontend receives stable, documented field names.
+    """
+    return TutorMetadata(
+        request_id=raw_meta.get("request_id", ""),
+        intent=raw_meta.get("intent", "tutor"),
+        skill_name=raw_meta.get("skill_name", "tutor_skill"),
+        prompt_template_id=raw_meta.get("prompt_template_id"),
+        retrieved_count=raw_meta.get("retrieved_count", 0),
+        source_cko_ids=raw_meta.get("source_cko_ids", []),
+        llm_provider=raw_meta.get("llm_provider", ""),
+        llm_model=raw_meta.get("llm_model", ""),
+        llm_finish_reason=raw_meta.get("llm_finish_reason"),
+        prompt_tokens_estimated=raw_meta.get("prompt_tokens_estimated", 0),
+        prompt_tokens_actual=raw_meta.get("prompt_tokens_actual"),
+        completion_tokens_actual=raw_meta.get("completion_tokens_actual"),
+        prompt_preview=raw_meta.get("prompt_preview", ""),
+        rubric_code=raw_meta.get("rubric_code", ""),
+        rubric_score=raw_meta.get("rubric_score", 0.0),
+        response_is_structured=raw_meta.get("response_is_structured", False),
+        session_id=raw_meta.get("session_id"),
+    )
+
+
+# ── POST /chat ─────────────────────────────────────────────────────────────────
 
 @router.post(
     "/chat",
@@ -116,10 +159,15 @@ async def chat(
             practice_questions=tutor_response.practice_questions,
             learning_outcomes=tutor_response.learning_outcomes,
             confidence=tutor_response.confidence,
-            metadata=tutor_response.metadata,
+            request_id=tutor_response.metadata.get("request_id", ""),
+            conversation_id=body.conversation_id,
+            sources=_build_sources(tutor_response.metadata),
+            metadata=_build_metadata(tutor_response.metadata),
         )
     )
 
+
+# ── POST /chat/stream ──────────────────────────────────────────────────────────
 
 @router.post(
     "/chat/stream",
@@ -136,16 +184,59 @@ async def chat_stream(request: ChatStreamRequest) -> SuccessResponse[ChatRespons
     not_implemented("Streaming chat")
 
 
+# ── POST /questions ────────────────────────────────────────────────────────────
+
 @router.post(
     "/questions",
     response_model=SuccessResponse[QuestionResponseData],
-    responses=NOT_IMPLEMENTED_RESPONSES,
     summary="Direct question answering",
 )
-async def questions(request: QuestionRequest) -> SuccessResponse[QuestionResponseData]:
-    """Answer a single question without conversation state. Always returns 501."""
-    not_implemented("Question answering")
+@limiter.limit(ai_limit)
+async def questions(
+    request: Request,
+    body: QuestionRequest,
+    tutor_service: Annotated[TutorService, Depends(get_tutor_service)],
+) -> SuccessResponse[QuestionResponseData]:
+    """
+    Single-turn question answering — no conversation state.
 
+    Routes through the full Tutor Skill pipeline (Orchestrator → Retrieval
+    → Prompt Engine → LLM), identical to ``POST /chat`` but without the
+    conversation/session fields.
+    """
+    tutor_request = TutorRequest(
+        text=body.text,
+        subject_area=body.subject_area,
+        topic_code=body.topic_code,
+        grade_or_year=body.grade_or_year,
+        education_level=body.education_level,
+        curriculum_version_id=body.curriculum_version_id,
+    )
+
+    try:
+        tutor_response = await tutor_service.tutor(tutor_request)
+    except (TutorRequestValidationError, TutorPromptValidationError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except (TutorRetrievalError, TutorLLMError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    return SuccessResponse(
+        data=QuestionResponseData(
+            answer=tutor_response.answer,
+            key_points=tutor_response.key_points,
+            examples=tutor_response.examples,
+            practice_questions=tutor_response.practice_questions,
+            learning_outcomes=tutor_response.learning_outcomes,
+            confidence=tutor_response.confidence,
+            request_id=tutor_response.metadata.get("request_id", ""),
+            conversation_id=None,
+            sources=_build_sources(tutor_response.metadata),
+            metadata=_build_metadata(tutor_response.metadata),
+        )
+    )
+
+
+# ── POST /cbt/generate ─────────────────────────────────────────────────────────
 
 @router.post(
     "/cbt/generate",
@@ -205,6 +296,8 @@ async def cbt_generate(
     )
 
 
+# ── POST /cbt/submit ───────────────────────────────────────────────────────────
+
 @router.post(
     "/cbt/submit",
     response_model=SuccessResponse[CBTSubmitResponseData],
@@ -256,16 +349,78 @@ async def cbt_submit(
     )
 
 
+# ── POST /revision ─────────────────────────────────────────────────────────────
+
 @router.post(
     "/revision",
     response_model=SuccessResponse[RevisionResponseData],
-    responses=NOT_IMPLEMENTED_RESPONSES,
     summary="Generate a revision summary",
 )
-async def revision(request: RevisionRequest) -> SuccessResponse[RevisionResponseData]:
-    """Summarise a topic for revision. Always returns 501."""
-    not_implemented("Revision summary generation")
+@limiter.limit(ai_limit)
+async def revision(
+    request: Request,
+    body: RevisionRequest,
+    tutor_service: Annotated[TutorService, Depends(get_tutor_service)],
+) -> SuccessResponse[RevisionResponseData]:
+    """
+    Generate a curriculum-grounded revision summary for a subject/topic.
 
+    The prompt is built from the body fields so the retrieval layer and
+    the LLM receive concrete, answerable text.  If the caller supplies
+    ``body.text`` explicitly, it is used verbatim; otherwise a clear
+    revision question is synthesised from ``subject_area``, ``topic_code``,
+    and ``grade_or_year``.
+    """
+    if body.text.strip():
+        question_text = body.text
+    elif body.topic_code:
+        question_text = (
+            f"Please provide a comprehensive revision summary for the topic "
+            f"'{body.topic_code}' in {body.subject_area.value.title()}"
+            + (f" for {body.grade_or_year}" if body.grade_or_year else "")
+            + "."
+        )
+    else:
+        question_text = (
+            f"Please provide a comprehensive revision summary for "
+            f"{body.subject_area.value.title()}"
+            + (f" for {body.grade_or_year}" if body.grade_or_year else "")
+            + "."
+        )
+
+    tutor_request = TutorRequest(
+        text=question_text,
+        subject_area=body.subject_area,
+        topic_code=body.topic_code,
+        grade_or_year=body.grade_or_year,
+        education_level=body.education_level,
+        curriculum_version_id=body.curriculum_version_id,
+    )
+
+    try:
+        tutor_response = await tutor_service.tutor(tutor_request)
+    except (TutorRequestValidationError, TutorPromptValidationError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except (TutorRetrievalError, TutorLLMError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    return SuccessResponse(
+        data=RevisionResponseData(
+            answer=tutor_response.answer,
+            key_points=tutor_response.key_points,
+            examples=tutor_response.examples,
+            practice_questions=tutor_response.practice_questions,
+            learning_outcomes=tutor_response.learning_outcomes,
+            confidence=tutor_response.confidence,
+            request_id=tutor_response.metadata.get("request_id", ""),
+            conversation_id=None,
+            sources=_build_sources(tutor_response.metadata),
+            metadata=_build_metadata(tutor_response.metadata),
+        )
+    )
+
+
+# ── POST /lesson ───────────────────────────────────────────────────────────────
 
 @router.post(
     "/lesson",

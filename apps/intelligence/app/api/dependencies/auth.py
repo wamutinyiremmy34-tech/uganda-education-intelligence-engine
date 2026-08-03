@@ -33,7 +33,7 @@ from app.auth.services.exceptions import InvalidAccessTokenError
 from app.api.dependencies.db import get_db_session
 from app.config.settings import Settings, get_settings
 
-_bearer_scheme = HTTPBearer(auto_error=True, description="A UEIE access token, issued by POST /api/v1/auth/login.")
+_bearer_scheme = HTTPBearer(auto_error=False, description="A UEIE access token, issued by POST /api/v1/auth/login.")
 
 
 def get_user_repository(session: Annotated[Session, Depends(get_db_session)]) -> BaseUserRepository:
@@ -58,7 +58,7 @@ def get_auth_service(
 
 
 def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer_scheme)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> User:
     """
@@ -68,6 +68,13 @@ def get_current_user(
     for a missing, malformed, expired, or otherwise invalid access token —
     or one belonging to a since-deactivated user.
     """
+    _unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None:
+        raise _unauthorized
     try:
         return auth_service.get_current_user(credentials.credentials)
     except InvalidAccessTokenError as exc:
