@@ -99,7 +99,7 @@ export function CBTSetupForm({ onSubmit, submitting }: { onSubmit: (values: CBTS
                 name="educationLevel"
                 render={({ field }) => (
                   <Select
-                    value={field.value ?? undefined}
+                    value={field.value ?? ""}
                     onValueChange={(value) => {
                       field.onChange(value);
                       form.setValue("gradeOrYear", null);
@@ -126,7 +126,7 @@ export function CBTSetupForm({ onSubmit, submitting }: { onSubmit: (values: CBTS
                 control={form.control}
                 name="gradeOrYear"
                 render={({ field }) => (
-                  <Select value={field.value ?? undefined} onValueChange={field.onChange} disabled={!educationLevel}>
+                  <Select value={field.value ?? ""} onValueChange={field.onChange} disabled={!educationLevel}>
                     <SelectTrigger>
                       <SelectValue placeholder={educationLevel ? "Any class" : "Select level first"} />
                     </SelectTrigger>

@@ -21,7 +21,7 @@ export function CurriculumSelector() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Select
-        value={educationLevel ?? undefined}
+        value={educationLevel ?? ""}
         onValueChange={(value: EducationLevel) => setSelection({ educationLevel: value, gradeOrYear: null })}
       >
         <SelectTrigger className="w-full">
@@ -37,7 +37,7 @@ export function CurriculumSelector() {
       </Select>
 
       <Select
-        value={gradeOrYear ?? undefined}
+        value={gradeOrYear ?? ""}
         onValueChange={(value) => setSelection({ gradeOrYear: value })}
         disabled={!educationLevel}
       >
@@ -53,7 +53,7 @@ export function CurriculumSelector() {
         </SelectContent>
       </Select>
 
-      <Select value={subjectArea ?? undefined} onValueChange={(value: SubjectArea) => setSelection({ subjectArea: value })}>
+      <Select value={subjectArea ?? ""} onValueChange={(value: SubjectArea) => setSelection({ subjectArea: value })}>
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Subject" />
         </SelectTrigger>

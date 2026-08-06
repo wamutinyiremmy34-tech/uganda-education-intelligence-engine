@@ -55,23 +55,24 @@ describe("LoginForm", () => {
   });
 
   it("rejects an invalid email", async () => {
-    render(<LoginForm />);
+    const { container } = render(<LoginForm />);
+    const passwordInput = container.querySelector<HTMLInputElement>("#password")!;
 
     await userEvent.type(screen.getByLabelText(/email/i), "not-an-email");
-    await userEvent.type(screen.getByLabelText(/password/i), "password123");
+    await userEvent.type(passwordInput, "password123");
     await userEvent.click(screen.getByRole("button", { name: /log in/i }));
 
     expect(await screen.findByText(/valid email/i)).toBeInTheDocument();
   });
 
   it("logs the user in and redirects to the dashboard on valid submission", async () => {
-    // Mock at the service layer so the network is never touched.
     vi.spyOn(authService, "apiLogin").mockResolvedValue(STUB_LOGIN_RESPONSE);
 
-    render(<LoginForm />);
+    const { container } = render(<LoginForm />);
+    const passwordInput = container.querySelector<HTMLInputElement>("#password")!;
 
     await userEvent.type(screen.getByLabelText(/email/i), "student@example.com");
-    await userEvent.type(screen.getByLabelText(/password/i), "password123");
+    await userEvent.type(passwordInput, "password123");
     await userEvent.click(screen.getByRole("button", { name: /log in/i }));
 
     await waitFor(() => expect(useUserStore.getState().isAuthenticated).toBe(true));

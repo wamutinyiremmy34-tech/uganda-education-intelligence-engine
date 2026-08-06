@@ -35,6 +35,7 @@ import {
   type BackendUserRole,
   type UserRole,
 } from "@/services/auth-service";
+import { switchConversationUser } from "@/store/conversation-store";
 
 export type { UserRole, BackendUserRole, AuthUser };
 
@@ -120,6 +121,8 @@ export const useUserStore = create<AuthState>()(
           isAuthenticated: true,
         });
         scheduleRefresh(expiresAt, get().refreshSession);
+        // Switch the conversation store to this user's isolated history.
+        switchConversationUser(user.id);
       },
 
       register: async (name, email, password) => {
@@ -203,14 +206,17 @@ export const useUserStore = create<AuthState>()(
         if (!state) return;
         if (!state.refreshToken) return;
 
+        // Restore the conversation store to this user's history immediately
+        // on page reload, before RequireAuth renders.
+        if (state.user?.id) {
+          switchConversationUser(state.user.id);
+        }
+
         const { accessTokenExpiresAt } = state;
         const isExpired =
           accessTokenExpiresAt === null || Date.now() >= accessTokenExpiresAt - 10_000;
 
         if (isExpired) {
-          // Kick off a refresh immediately; it runs async — the UI will
-          // still see `isAuthenticated: true` until the refresh either
-          // succeeds (silent) or fails (clears the session).
           void state.refreshSession();
         } else {
           scheduleRefresh(accessTokenExpiresAt, state.refreshSession);

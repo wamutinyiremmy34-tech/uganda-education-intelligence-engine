@@ -20,15 +20,17 @@ const nextConfig = {
   // ── Package import optimisation ──────────────────────────────────────────────
   // Tree-shake icon libraries so only the icons actually imported are bundled.
   // Without this, lucide-react includes every icon (~1 MB) in the chunk.
-  optimizePackageImports: [
-    "lucide-react",
-    "@radix-ui/react-avatar",
-    "@radix-ui/react-dropdown-menu",
-    "@radix-ui/react-select",
-    "@radix-ui/react-dialog",
-    "@radix-ui/react-tabs",
-    "framer-motion",
-  ],
+  experimental: {
+    optimizePackageImports: [
+      "lucide-react",
+      "@radix-ui/react-avatar",
+      "@radix-ui/react-dropdown-menu",
+      "@radix-ui/react-select",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-tabs",
+      "framer-motion",
+    ],
+  },
 
   // ── Security headers ────────────────────────────────────────────────────────
   async headers() {
