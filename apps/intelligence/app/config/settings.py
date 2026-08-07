@@ -110,6 +110,27 @@ class Settings(BaseSettings):
     # ── Knowledge Acquisition ─────────────────────────────────────────────────
     UPLOADS_DIRECTORY: str = "./data/uploads"
 
+    # ── Bulk JSON Import ──────────────────────────────────────────────────────
+    # Hard cap on files/ZIP-entries handled by the synchronous
+    # POST /knowledge/import-json endpoint per request — larger imports use
+    # scripts/import_json_knowledge.py instead, which has no such cap.
+    MAX_IMPORT_FILES_PER_REQUEST: int = 500
+    # Resource-exhaustion guards for ZIP archives submitted to the endpoint
+    # or the CLI — protect against zip bombs / oversized uploads.
+    MAX_IMPORT_ZIP_UNCOMPRESSED_BYTES: int = 500 * 1024 * 1024
+    MAX_IMPORT_FILE_UNCOMPRESSED_BYTES: int = 5 * 1024 * 1024
+    MAX_IMPORT_ZIP_ENTRY_COUNT: int = 20_000
+    # How many CKOs are embedded/indexed per round-trip to the embedding
+    # model and ChromaDB during a bulk import.
+    IMPORT_EMBEDDING_BATCH_SIZE: int = 100
+    # Whole-repository content-hash duplicate scan (see
+    # ``app.knowledge.bulk_import.duplicate_index.DuplicateIndex``) — off by
+    # default (an in-batch/id-only check is much cheaper at scale). Exposed
+    # as a live setting (read by GET /knowledge/settings) rather than a
+    # hardcoded constructor default, so operators can see and reason about
+    # which duplicate-detection mode is actually active.
+    IMPORT_DEEP_DUPLICATE_SCAN: bool = False
+
     # ── Logging ────────────────────────────────────────────────────────────────
     LOG_LEVEL: LogLevel = LogLevel.INFO
 
@@ -167,6 +188,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH: str = "5/minute"
     RATE_LIMIT_AI: str = "20/minute"
     RATE_LIMIT_UPLOAD: str = "10/minute"
+    RATE_LIMIT_IMPORT: str = "3/minute"
 
     # ── Supabase ────────────────────────────────────────────────────────────────
     # Project URL (e.g. "https://ghervrzmjqbotltmtsqe.supabase.co") — used

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpenIcon,
+  DatabaseIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
+import { ADMIN_TIER_ROLES } from "@/services/auth-service";
 import { useUserStore } from "@/store/user-store";
 
 interface NavItem {
@@ -35,6 +37,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   adminOnly?: boolean;
+  superAdminOnly?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -43,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/cbt", label: "Practice Tests", icon: GraduationCapIcon },
   { href: "/knowledge", label: "Knowledge Base", icon: SearchIcon },
   { href: "/admin", label: "Admin", icon: ShieldIcon, adminOnly: true },
+  { href: "/admin/knowledge", label: "Knowledge Mgmt", icon: DatabaseIcon, superAdminOnly: true },
   { href: "/settings", label: "Settings", icon: Settings2Icon },
 ];
 
@@ -61,10 +65,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout, frontendRole } = useUserStore();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
-  // frontendRole() maps BackendUserRole → UserRole: both "administrator" and
-  // "super_administrator" become "admin", so this correctly shows the Admin
-  // nav item for all admin-tier accounts.
-  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || frontendRole() === "admin");
+  // "administrator" and "super_administrator" both need to see adminOnly
+  // items (ADMIN_TIER_ROLES covers both); superAdminOnly items are strictly
+  // for "super_administrator" accounts.
+  const role = frontendRole();
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.superAdminOnly) return role === "super_admin";
+    if (item.adminOnly) return role !== null && ADMIN_TIER_ROLES.includes(role);
+    return true;
+  });
 
   const handleLogout = () => {
     void logout().finally(() => router.push("/login"));

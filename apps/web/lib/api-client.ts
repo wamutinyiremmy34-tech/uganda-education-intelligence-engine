@@ -19,7 +19,7 @@
  */
 
 import { API_BASE_URL } from "./config";
-import type { ErrorResponse, SuccessResponse } from "@/types/api";
+import type { ErrorResponse, PaginationResponse, SuccessResponse } from "@/types/api";
 
 // ── Auth bridge (injected at runtime to break circular import) ────────────────
 
@@ -127,7 +127,7 @@ function sleep(ms: number): Promise<void> {
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const { body, headers, withAuth = true, ...rest } = options;
   const authHeaders = withAuth ? buildAuthHeaders() : {};
-  return executeWithRetry<T>(
+  const payload = await executeWithRetry<SuccessResponse<T>>(
     path,
     { withAuth, ...rest },
     {
@@ -138,6 +138,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     },
     body === undefined ? undefined : JSON.stringify(body),
   );
+  return payload.data;
 }
 
 /**
@@ -152,11 +153,37 @@ export async function apiFetchUpload<T>(
 ): Promise<T> {
   const { headers, withAuth = true, ...rest } = options;
   const authHeaders = withAuth ? buildAuthHeaders() : {};
-  return executeWithRetry<T>(
+  const payload = await executeWithRetry<SuccessResponse<T>>(
     path,
     { withAuth, ...rest },
     { Accept: "application/json", ...authHeaders, ...headers },
     formData,
+  );
+  return payload.data;
+}
+
+/**
+ * Like `apiFetch`, but for endpoints using the paginated-list envelope
+ * (`{ success, data: T[], pagination }` — see `PaginationResponse<T>`)
+ * instead of the plain `{ success, data: T }` envelope. Returns the full
+ * envelope (not just `.data`) so callers can read `pagination` too.
+ */
+export async function apiFetchPaginated<T>(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<PaginationResponse<T>> {
+  const { body, headers, withAuth = true, ...rest } = options;
+  const authHeaders = withAuth ? buildAuthHeaders() : {};
+  return executeWithRetry<PaginationResponse<T>>(
+    path,
+    { withAuth, ...rest },
+    {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...authHeaders,
+      ...headers,
+    },
+    body === undefined ? undefined : JSON.stringify(body),
   );
 }
 
@@ -167,12 +194,18 @@ function buildAuthHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function executeWithRetry<T>(
+/**
+ * Shared retry/timeout/auth-refresh machinery. Returns the raw parsed JSON
+ * response body — callers (`apiFetch`, `apiFetchUpload`, `apiFetchPaginated`)
+ * decide how to unwrap it, since not every endpoint uses the same envelope
+ * shape (plain `{ data }` vs. paginated `{ data, pagination }`).
+ */
+async function executeWithRetry<TResponseBody>(
   path: string,
   options: Omit<ApiFetchOptions, "body" | "headers">,
   headers: HeadersInit,
   body: BodyInit | undefined,
-): Promise<T> {
+): Promise<TResponseBody> {
   const {
     retries = DEFAULT_RETRIES,
     retryDelayMs = DEFAULT_RETRY_DELAY_MS,
@@ -224,8 +257,7 @@ async function executeWithRetry<T>(
         throw error;
       }
 
-      const payload = (await response.json()) as SuccessResponse<T>;
-      return payload.data;
+      return (await response.json()) as TResponseBody;
     } catch (cause) {
       clearTimeout(timeout);
       if (cause instanceof ApiError) {

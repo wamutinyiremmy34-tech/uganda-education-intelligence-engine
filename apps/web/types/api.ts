@@ -8,7 +8,7 @@
  * mirror; if the backend schema changes, update here too.
  */
 
-import type { AssessmentItemType, DifficultyLevel, EducationLevel, SubjectArea } from "./curriculum";
+import type { AssessmentItemType, CKOStatus, DifficultyLevel, EducationLevel, SubjectArea } from "./curriculum";
 
 // ── Envelopes ──────────────────────────────────────────────────────────────
 
@@ -199,8 +199,16 @@ export interface CBTSubmitResponseData {
 }
 
 // ── Knowledge search (POST /api/v1/search, /api/v1/search/semantic) ────────
-// Contract-only on the backend today (501) — shapes kept ready for when the
-// route is implemented, matching app/api/v1/schemas/search.py's field names.
+// POST /api/v1/search remains a 501 stub (SearchRequest/SearchResultItem/
+// SearchResponseData below reflect its intended future contract). POST
+// /api/v1/search/semantic is REAL — see SemanticSearchRequest /
+// SemanticSearchResponseData further down, which mirror its actual current
+// response shape (app/api/v1/schemas/search.py). These are two different
+// backend Pydantic models with the same class names on the backend but
+// different intended consumers; kept as separate TS interfaces here to
+// avoid perpetuating the mismatch between this file's pre-existing
+// SearchResultItem/SearchResponseData (built against an earlier draft of
+// the schema) and what the backend actually returns today.
 
 export interface SearchRequest {
   query: string;
@@ -275,4 +283,265 @@ export interface KnowledgeStatisticsResponseData {
   embedded_count: number;
   not_yet_embedded_count: number;
   failed_documents: FailedDocumentSummary[];
+}
+
+// ── Acquisition jobs (GET /api/v1/knowledge/jobs, /jobs/{id}, POST /jobs/{id}/retry) ─
+// Mirrors app/api/v1/schemas/knowledge.py's AcquisitionJobData / KnowledgeJobListResponseData.
+// These are document-processing pipeline jobs (PDF/DOCX/TXT/Markdown ingestion) —
+// distinct from bulk-JSON-import runs (see ImportReportData below), which the
+// backend does not persist.
+
+export type AcquisitionJobStatus =
+  | "uploaded"
+  | "validated"
+  | "extracted"
+  | "cleaned"
+  | "detected"
+  | "generated"
+  | "pending_review"
+  | "approved"
+  | "embedded"
+  | "published"
+  | "archived"
+  | "failed";
+
+export interface AcquisitionJobData {
+  job_id: string;
+  batch_id: string | null;
+  status: string;
+  filename: string;
+  detected_format: string | null;
+  cko_ids: string[];
+  quality_score: number | null;
+  quality_passed: boolean | null;
+  errors: string[];
+  warnings: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeJobListResponseData {
+  jobs: AcquisitionJobData[];
+  total: number;
+}
+
+// ── Bulk JSON Import (POST /api/v1/knowledge/import-json) ──────────────────
+// Mirrors app/knowledge/bulk_import/models.py's ImportOutcome / ImportItemResult
+// / ImportReport (ImportReportData on the backend is a bare subclass — identical shape).
+// Every run is now persisted — see ImportJobRecordData below.
+
+export type ImportOutcome =
+  | "imported"
+  | "duplicate"
+  | "invalid"
+  | "embedding_failed"
+  | "indexing_failed"
+  | "database_failed";
+
+export interface ImportItemResult {
+  source_name: string;
+  cko_id: string | null;
+  outcome: ImportOutcome;
+  detail: string | null;
+}
+
+export interface ImportReportData {
+  success: boolean;
+  total_files: number;
+  imported: number;
+  duplicates: number;
+  invalid: number;
+  embedding_failures: number;
+  indexing_failures: number;
+  database_failures: number;
+  duration_seconds: number;
+  average_processing_time_seconds: number;
+  imported_cko_ids: string[];
+  items: ImportItemResult[];
+}
+
+// ── Semantic search (POST /api/v1/search/semantic) — REAL ──────────────────
+// Mirrors app/api/v1/schemas/search.py's SemanticSearchRequest / SearchResultItem
+// / SearchResponseData exactly, as the backend implements them today.
+
+export interface SemanticSearchRequest {
+  query: string;
+  subject_area?: SubjectArea | null;
+  topic_code?: string | null;
+  top_k?: number;
+}
+
+/** One retrieved CKO, ranked by cosine similarity. Mirrors backend SearchResultItem. */
+export interface RetrievedChunk {
+  cko_id: string;
+  display_title: string;
+  score: number;
+}
+
+/** Mirrors backend SearchResponseData as returned by /search/semantic specifically. */
+export interface SemanticSearchResponseData {
+  query: string;
+  results: RetrievedChunk[];
+}
+
+// ── Knowledge listing/detail/mutation (GET/PATCH/DELETE /api/v1/knowledge, ──
+// /api/v1/knowledge/{id}, POST /{id}/reindex, DELETE /{id}/vector) — REAL,
+// super_administrator-gated. Mirrors app/api/v1/schemas/knowledge.py.
+
+export interface KnowledgeListItem {
+  cko_id: string;
+  display_title: string;
+  subject_area: SubjectArea;
+  education_level: EducationLevel;
+  grade_or_year: string;
+  topic_name: string;
+  status: CKOStatus;
+  tags: string[];
+  is_verified: boolean;
+  curriculum_version_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeCurriculumInfo {
+  curriculum_code: string;
+  curriculum_name: string;
+  curriculum_authority: string;
+  curriculum_year: number;
+  topic_code: string;
+  topic_name: string;
+}
+
+export interface KnowledgeSourceInfo {
+  source: string | null;
+  source_page: string | null;
+  curriculum_code: string | null;
+  created_by: string;
+}
+
+export interface KnowledgeDetailResponseData {
+  cko_id: string;
+  display_title: string;
+  subject_area: SubjectArea;
+  education_level: EducationLevel;
+  grade_or_year: string;
+  topic_name: string;
+  status: CKOStatus;
+  version: string;
+  tags: string[];
+  language: string;
+  is_verified: boolean;
+  curriculum_version_id: string | null;
+  created_at: string;
+  updated_at: string;
+  curriculum: KnowledgeCurriculumInfo;
+  source: KnowledgeSourceInfo;
+  is_indexed: boolean;
+  knowledge_content_block_count: number;
+  assessment_item_count: number;
+}
+
+/** Request body for PATCH /api/v1/knowledge/{id} — metadata-only, every field optional. */
+export interface KnowledgeUpdateRequest {
+  tags?: string[];
+  is_verified?: boolean;
+  source?: string;
+  source_page?: string;
+  curriculum_code?: string;
+  language?: string;
+  status?: CKOStatus;
+}
+
+export interface KnowledgeDeleteResponseData {
+  cko_id: string;
+  deleted_from_repository: boolean;
+  deleted_from_vector_store: boolean;
+}
+
+export interface KnowledgeReindexResponseData {
+  cko_id: string;
+  status: string;
+}
+
+export interface KnowledgeVectorRemoveResponseData {
+  cko_id: string;
+  removed_from_vector_store: boolean;
+}
+
+// ── Vector store statistics (GET /api/v1/knowledge/vector/statistics) ──────
+
+export interface VectorStatisticsResponseData {
+  collection_name: string;
+  embedding_model: string;
+  dimensions: number;
+  vector_count: number;
+  repository_count: number;
+  disk_usage_bytes: number | null;
+  healthy: boolean;
+  last_indexed_at: null;
+}
+
+// ── Persisted bulk-import run history (GET /api/v1/knowledge/import-history ─
+// (/{id})) — mirrors app/knowledge/bulk_import/history/models.py's ImportJobRecord.
+
+export interface ImportJobRecordData {
+  import_job_id: string;
+  source_label: string;
+  created_by: string;
+  created_at: string;
+  report: ImportReportData;
+}
+
+// ── Knowledge base analytics (GET /api/v1/knowledge/analytics) ─────────────
+
+export interface KnowledgeAnalyticsTimePoint {
+  date: string;
+  count: number;
+}
+
+export interface KnowledgeAnalyticsResponseData {
+  total_ckos: number;
+  knowledge_growth: KnowledgeAnalyticsTimePoint[];
+  imports_per_day: KnowledgeAnalyticsTimePoint[];
+  subjects_distribution: Record<string, number>;
+  topics_distribution: Record<string, number>;
+  grades_distribution: Record<string, number>;
+  knowledge_types_distribution: Record<string, number>;
+  duplicate_rate: number | null;
+  embedding_success_rate: number | null;
+  repository_size_bytes: number | null;
+  average_retrieval_count: null;
+  average_confidence: null;
+}
+
+// ── Live knowledge acquisition/import settings (GET /api/v1/knowledge/settings) ─
+
+export interface KnowledgeSettingsResponseData {
+  import_embedding_batch_size: number;
+  max_import_files_per_request: number;
+  max_import_zip_uncompressed_bytes: number;
+  max_import_file_uncompressed_bytes: number;
+  max_import_zip_entry_count: number;
+  duplicate_detection_mode: string;
+  rate_limit_upload: string;
+  rate_limit_import: string;
+  rate_limit_default: string;
+  auto_embedding_enabled: boolean;
+  auto_indexing_enabled: boolean;
+}
+
+// ── Pagination envelope ──────────────────────────────────────────────────────
+// Mirrors app/api/v1/responses/responses.py's PaginationMeta / PaginationResponse.
+
+export interface PaginationMeta {
+  page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+}
+
+export interface PaginationResponse<T> {
+  success: boolean;
+  data: T[];
+  pagination: PaginationMeta;
 }

@@ -192,6 +192,12 @@ class ChromaVectorStore(BaseVectorStore):
     def count(self, collection_name: str) -> int:
         return int(self._get_collection(collection_name).count())
 
+    def get_ids(self, collection_name: str, ids: list[str]) -> set[str]:
+        if not ids:
+            return set()
+        collection = self._get_collection(collection_name)
+        return set(self._existing_ids(collection, ids))
+
     # ── Internals ────────────────────────────────────────────────────────────
 
     def _get_collection(self, name: str) -> Any:

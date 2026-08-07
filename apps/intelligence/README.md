@@ -48,6 +48,39 @@ Entry point: `app.acquisition.services.AcquisitionService` —
 `approve_job()` → `mark_embedded()`. See `app/acquisition/README.md` for
 the full design (lifecycle states, batch processing, duplicate handling).
 
+#### Bulk-importing already-generated JSON knowledge
+
+Separate from the pipeline above: `app.knowledge.bulk_import` imports
+thousands of already-structured CKO JSON files (single files, a folder, or
+a ZIP archive) straight into the Knowledge Repository + ChromaDB, with no
+extraction/generation step. `POST /api/v1/knowledge/import-json`
+(`super_administrator`-only) handles small/medium ad-hoc imports;
+`scripts/import_json_knowledge.py <path>` handles arbitrarily large ones
+with no per-request cap. See `app/knowledge/bulk_import/README.md`.
+
+```sh
+curl -X POST http://localhost:8000/api/v1/knowledge/import-json \
+  -H "Authorization: Bearer <super_admin_access_token>" \
+  -F "files=@curriculum-ckos.zip"
+```
+
+```json
+{
+  "data": {
+    "success": true,
+    "total_files": 2000,
+    "imported": 1985,
+    "duplicates": 8,
+    "invalid": 7,
+    "embedding_failures": 0,
+    "indexing_failures": 0,
+    "database_failures": 0,
+    "duration_seconds": 180.5,
+    "average_processing_time_seconds": 0.09
+  }
+}
+```
+
 ### 2. Tutor pipeline — `app.ai.skills.tutor`, exposed as `POST /api/v1/chat`
 
 ```
@@ -346,6 +379,11 @@ mypy app --strict
 | `EMBEDDING_CACHE_SIZE` | `1024` | Max entries in the embedding LRU cache (query and document caches each get this many) |
 | `CHROMA_PERSIST_DIRECTORY` | `./data/chroma` | Local path for ChromaDB's persistent client |
 | `KNOWLEDGE_REPOSITORY_DIRECTORY` | `./data/knowledge` | Local path for the filesystem Knowledge Repository (one JSON file per CKO) |
+| `MAX_IMPORT_FILES_PER_REQUEST` | `500` | Per-request file cap for `POST /knowledge/import-json`; larger imports use `scripts/import_json_knowledge.py` |
+| `MAX_IMPORT_ZIP_UNCOMPRESSED_BYTES` | `524288000` (500 MB) | Total uncompressed size guard for a ZIP import |
+| `MAX_IMPORT_FILE_UNCOMPRESSED_BYTES` | `5242880` (5 MB) | Per-entry size guard for a ZIP import |
+| `MAX_IMPORT_ZIP_ENTRY_COUNT` | `20000` | Entry-count guard for a ZIP import |
+| `IMPORT_EMBEDDING_BATCH_SIZE` | `100` | CKOs embedded/indexed per round-trip during a bulk JSON import |
 | `LOG_LEVEL` | `INFO` | Logging verbosity |
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `8000` | Bind port |
@@ -363,6 +401,10 @@ mypy app --strict
   `app/api/v1/chat/`)
 - Embeddings (SentenceTransformers + LRU cache), ChromaDB, curriculum-aware
   Retrieval (`app/retrieval/`)
+- Bulk JSON Knowledge Import: `POST /api/v1/knowledge/import-json` and
+  `scripts/import_json_knowledge.py` — already-generated CKO JSON (single
+  files, folders, ZIP archives) straight into the Knowledge Repository +
+  ChromaDB, bypassing document extraction (`app/knowledge/bulk_import/`)
 - Gemma Cloud provider: real HTTP calls with retries/timeout/structured
   JSON output, or placeholder mode with no credentials (`app/engine/llm/gemma.py`)
 - Global exception handling with a consistent JSON error envelope (`app/core/errors.py`)

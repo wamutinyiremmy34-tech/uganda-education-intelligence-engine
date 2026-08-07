@@ -5,6 +5,7 @@ import { ConstructionIcon, SearchIcon } from "lucide-react";
 
 import { KnowledgeFilters, type KnowledgeFilterValues } from "@/components/knowledge/knowledge-filters";
 import { KnowledgeResults } from "@/components/knowledge/knowledge-results";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKnowledgeSearch } from "@/hooks/use-knowledge-search";
@@ -65,14 +66,11 @@ function KnowledgeContent() {
           ))}
         </div>
       ) : backendNotReady ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border py-12 text-center text-muted-foreground">
-          <ConstructionIcon className="size-8" />
-          <p className="font-medium text-foreground">Search isn&apos;t live yet</p>
-          <p className="max-w-sm text-sm">
-            The knowledge search API is defined but not yet implemented on the backend — this page is fully wired and
-            will work the moment it is. See the root README&apos;s &quot;Remaining MVP tasks&quot;.
-          </p>
-        </div>
+        <EmptyState
+          icon={ConstructionIcon}
+          title="Search isn't live yet"
+          description="The knowledge search API is defined but not yet implemented on the backend — this page is fully wired and will work the moment it is. See the root README's &quot;Remaining MVP tasks&quot;."
+        />
       ) : isError ? (
         <p className="py-12 text-center text-sm text-destructive">
           {error instanceof ApiError ? error.message : "Something went wrong while searching."}

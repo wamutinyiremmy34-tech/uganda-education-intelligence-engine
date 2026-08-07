@@ -65,6 +65,10 @@ def upload_limit() -> str:
     return get_settings().RATE_LIMIT_UPLOAD
 
 
+def import_limit() -> str:
+    return get_settings().RATE_LIMIT_IMPORT
+
+
 def default_limit() -> str:
     return get_settings().RATE_LIMIT_DEFAULT
 

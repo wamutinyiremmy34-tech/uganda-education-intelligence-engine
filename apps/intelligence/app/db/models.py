@@ -20,5 +20,6 @@ from app.acquisition.jobs.orm import AcquisitionJobORM
 from app.ai.skills.cbt.services.orm import GeneratedCBTORM
 from app.auth.models.orm import RefreshTokenORM, UserORM
 from app.db.base import Base
+from app.knowledge.bulk_import.history.orm import ImportJobORM
 
-__all__ = ["Base", "UserORM", "RefreshTokenORM", "AcquisitionJobORM", "GeneratedCBTORM"]
+__all__ = ["Base", "UserORM", "RefreshTokenORM", "AcquisitionJobORM", "GeneratedCBTORM", "ImportJobORM"]

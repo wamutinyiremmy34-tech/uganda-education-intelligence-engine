@@ -15,6 +15,13 @@ NOTE: POST /api/v1/search/semantic is no longer a stub — it is a real
 endpoint backed by RetrievalService. Its dedicated tests live in
 test_search_endpoints.py (or are covered by its dependency-override
 client).
+NOTE: GET /api/v1/knowledge and GET /api/v1/knowledge/{id} are no longer
+stubs — they're real, super_administrator-gated Knowledge Management
+Dashboard routes now (see app/api/v1/knowledge/routes.py's module
+docstring for why they're gated rather than public). Their dedicated
+tests live in test_knowledge_management_endpoints.py; this file only
+covers their unauthenticated-request behaviour, in ``AUTH_GATED_REAL_CASES``
+below.
 """
 
 from __future__ import annotations
@@ -29,20 +36,25 @@ STUB_CASES: list[tuple[str, str, dict[str, Any]]] = [
     # stubs — see test_questions_revision_endpoints.py.
     # NOTE: POST /api/v1/cbt/generate and POST /api/v1/cbt/submit are no
     # longer stubs — see test_cbt_endpoints.py.
-    # GET /knowledge and GET /knowledge/{id} (reading published CKOs directly)
-    # remain stubs — acquisition pipeline routes are real.
-    ("get", "/api/v1/knowledge", {}),
-    ("get", "/api/v1/knowledge/some-cko-id", {}),
     ("post", "/api/v1/search", {"json": {"query": "fractions"}}),
     ("post", "/api/v1/evaluation", {"json": {"response_text": "A fraction is a part of a whole."}}),
     ("post", "/api/v1/lesson", {"json": {"subject_area": "mathematics"}}),
 ]
 
 # Routes that are auth-gated AND still stubs: an unauthenticated call
-# correctly returns 403 (the auth dependency fires before the stub
+# correctly returns 401 (the auth dependency fires before the stub
 # handler runs). This is the correct, intended behaviour.
 AUTH_GATED_STUB_CASES: list[tuple[str, str, dict[str, Any]]] = [
     ("get", "/api/v1/admin/statistics", {}),
+]
+
+# Routes that are auth-gated and REAL (not stubs) — only their
+# unauthenticated-request behaviour (401, shared error envelope) belongs in
+# this stub-focused file; their actual business logic is covered by
+# test_knowledge_management_endpoints.py's dependency-overridden client.
+AUTH_GATED_REAL_CASES: list[tuple[str, str, dict[str, Any]]] = [
+    ("get", "/api/v1/knowledge", {}),
+    ("get", "/api/v1/knowledge/some-cko-id", {}),
 ]
 
 
@@ -87,6 +99,18 @@ class TestAuthGatedStubEndpoints:
         assert response.json()["error"]["code"] == "http_401"
 
 
+class TestAuthGatedRealEndpoints:
+    """Real (non-stub) routes gated to super_administrator: unauthenticated calls still get a clean 401."""
+
+    @pytest.mark.parametrize(("method", "path", "kwargs"), AUTH_GATED_REAL_CASES)
+    def test_unauthenticated_request_returns_401(
+        self, client, method: str, path: str, kwargs: dict[str, Any]  # type: ignore[no-untyped-def]
+    ) -> None:
+        response = getattr(client, method)(path, **kwargs)
+        assert response.status_code == 401, response.text
+        assert response.json()["error"]["code"] == "http_401"
+
+
 class TestRequestValidationIsReal:
     # NOTE: chat's and CBT's own request validation are covered in
     # test_chat_endpoint.py / test_cbt_endpoints.py, using a
@@ -100,7 +124,9 @@ class TestRequestValidationIsReal:
         response = client.post("/api/v1/search", json={"query": ""})
         assert response.status_code == 422
 
-    def test_knowledge_list_accepts_pagination_query_params(self, client) -> None:  # type: ignore[no-untyped-def]
+    def test_knowledge_list_pagination_query_params_do_not_trip_422(self, client) -> None:  # type: ignore[no-untyped-def]
         response = client.get("/api/v1/knowledge", params={"page": 2, "page_size": 5})
-        # 501 (stub), not 422 — proves the query params were parsed correctly.
-        assert response.status_code == 501
+        # 401 (unauthenticated — this route is now real and super_admin-gated),
+        # not 422 — proves the query params themselves parsed correctly and
+        # the auth dependency, not query validation, is what's firing here.
+        assert response.status_code == 401

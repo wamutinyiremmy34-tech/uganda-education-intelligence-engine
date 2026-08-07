@@ -40,6 +40,9 @@ export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
 export const DIFFICULTY_LEVELS = ["remember", "understand", "apply", "analyse", "evaluate", "create"] as const;
 export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
+export const CKO_STATUSES = ["draft", "under_review", "approved", "published", "deprecated"] as const;
+export type CKOStatus = (typeof CKO_STATUSES)[number];
+
 export const ASSESSMENT_ITEM_TYPES = [
   "multiple_choice",
   "true_false",
@@ -83,6 +86,14 @@ export const EDUCATION_LEVEL_LABELS: Record<EducationLevel, string> = {
   upper_secondary: "Upper Secondary (A-Level)",
   tertiary: "Tertiary",
   vocational: "Vocational",
+};
+
+export const CKO_STATUS_LABELS: Record<CKOStatus, string> = {
+  draft: "Draft",
+  under_review: "Under Review",
+  approved: "Approved",
+  published: "Published",
+  deprecated: "Deprecated",
 };
 
 export const DIFFICULTY_LEVEL_LABELS: Record<DifficultyLevel, string> = {

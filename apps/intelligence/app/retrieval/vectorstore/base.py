@@ -96,3 +96,18 @@ class BaseVectorStore(ABC):
             CollectionNotFoundError: If *collection_name* has not been created.
         """
         ...
+
+    @abstractmethod
+    def get_ids(self, collection_name: str, ids: list[str]) -> set[str]:
+        """
+        Return the subset of *ids* that currently exist in *collection_name*.
+
+        An id-existence check, not a document fetch — used by callers that
+        only need to know indexed/not-indexed status (e.g. a CKO detail
+        view) without paying for embeddings/documents/metadata they'd throw
+        away.
+
+        Raises:
+            CollectionNotFoundError: If *collection_name* has not been created.
+        """
+        ...
